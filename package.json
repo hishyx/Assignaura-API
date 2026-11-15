@@ -1,0 +1,18 @@
+{
+  "name": "assignaura-api",
+  "version": "1.0.0",
+  "description": "Backend API for Assignaura - School Assignment Management Platform",
+  "main": "dist/server.js",
+  "scripts": {
+    "test": "echo \"No tests configured yet\""
+  },
+  "keywords": [
+    "assignaura",
+    "school-management",
+    "assignment-management",
+    "education"
+  ],
+  "author": "Hisham",
+  "license": "ISC",
+  "type": "commonjs"
+}

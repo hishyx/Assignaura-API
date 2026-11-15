@@ -1,5 +1,9 @@
 # Assignaura API
 
+
+<img width="445" height="142" alt="image" src="https://github.com/user-attachments/assets/2cd830f2-4d1b-4e30-961b-ca14ea743e00" />
+
+
 ### Backend infrastructure for Assignaura — The Academic Operating System for Schools.
 
 The Assignaura API is the backend application powering Assignaura, a multi-tenant academic operations platform designed for schools.

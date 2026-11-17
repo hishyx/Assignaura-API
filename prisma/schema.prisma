@@ -1,0 +1,57 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+//Enums
+
+enum UserRole {
+  STUDENT
+  TEACHER
+  SCHOOL_ADMIN
+  PLATFORM_ADMIN
+}
+
+//Models
+
+
+model User {
+  id              String    @id @default(uuid())
+  name            String
+  phone           String?
+  email           String?
+  admissionNumber String?
+  role            UserRole
+  schoolId        String?
+  passwordHash    String
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
+
+  school          School?   @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, admissionNumber])
+}
+
+model School {
+  id         String   @id @default(uuid())
+  name       String
+  schoolCode String   @unique
+  logo       String?
+  banner     String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  users      User[]
+}
+

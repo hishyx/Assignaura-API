@@ -82,8 +82,9 @@ src/
 │   └── utils/
 │
 ├── config/
-├── app.ts
-└── server.ts
+└── src/
+    ├── app.ts
+    └── server.ts
 ```
 
 *The structure represents the intended organization and may evolve during development.*

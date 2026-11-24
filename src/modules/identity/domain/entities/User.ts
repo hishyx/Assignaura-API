@@ -1,0 +1,31 @@
+import UserRoles from "../enums/UserRoles.js";
+
+export class User {
+  constructor(
+    private id: string,
+    private name: string,
+    private phone: string | null,
+    private email: string | null,
+    private schoolId: string | null,
+    private admissionNumber: string | null,
+    private passwordHash: string,
+    private role: UserRoles,
+    private isActive: boolean,
+  ) {}
+
+  get getPasswordHash(): string {
+    return this.passwordHash;
+  }
+
+  get getSafeUser() {
+    return {
+      id: this.id,
+      name: this.name,
+      role: this.role,
+    };
+  }
+
+  get active() {
+    return this.isActive;
+  }
+}

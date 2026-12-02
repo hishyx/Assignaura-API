@@ -1,7 +1,11 @@
 import AppError from "../../../../shared/application/AppError.js";
 import { User } from "../../domain/entities/User.js";
 import UserRoles from "../../domain/enums/UserRoles.js";
-import { LoginDTO, AuthResultDTO } from "../dtos/authDto.js";
+import {
+  LoginDTO,
+  AuthResultDTO,
+  LoginUserResultRecordDTO,
+} from "../dtos/authDto.js";
 import { IPasswordHasher } from "../interfaces/IPasswordHasher.js";
 import { ITokenServices } from "../interfaces/ITokenService.js";
 import { IUserRepository } from "../interfaces/IUserRepository.js";
@@ -14,14 +18,14 @@ export default class LoginUser {
   ) {}
 
   execute = async (data: LoginDTO): Promise<AuthResultDTO> => {
-    let user: User | null = null;
+    let userData: LoginUserResultRecordDTO | null = null;
 
     if (data.role === UserRoles.STUDENT) {
       if (!data.admissionNumber || !data.schoolCode) {
         throw new AppError("Invalid credentials", 401);
       }
 
-      user = await this.userRepo.getStudentByAdmissionNumberAndSchoolCode(
+      userData = await this.userRepo.getStudentByAdmissionNumberAndSchoolCode(
         data.admissionNumber,
         data.schoolCode,
       );
@@ -30,23 +34,30 @@ export default class LoginUser {
         throw new AppError("Invalid credentials", 401);
       }
 
-      user = await this.userRepo.getUserByEmail(data.email, data.role);
+      userData = await this.userRepo.getUserByEmail(data.email);
     }
 
-    if (!user || !user.active) {
+    if (!userData) {
       throw new AppError("Invalid credentials", 401);
+    }
+
+    if (!userData.user.active || userData.schoolIsActive === false) {
+      throw new AppError(
+        "User or school is inactive please contact your school or administrator",
+        401,
+      );
     }
 
     const isMatch = await this.passwordHasher.verify(
       data.password,
-      user.getPasswordHash,
+      userData.user.getPasswordHash,
     );
 
     if (!isMatch) {
       throw new AppError("Invalid credentials", 401);
     }
 
-    const tokenPayload = user.getSafeUser;
+    const tokenPayload = userData.user.getSafeUser;
     const token = await this.tokenServices.generate(tokenPayload);
 
     return {

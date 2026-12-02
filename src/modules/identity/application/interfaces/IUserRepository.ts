@@ -1,10 +1,14 @@
 import { User } from "../../domain/entities/User.js";
 import UserRoles from "../../domain/enums/UserRoles.js";
+import { AuthContextDTO, LoginUserResultRecordDTO } from "../dtos/authDto.js";
+import { BaseUserRecord } from "../dtos/userDto.js";
 
 export interface IUserRepository {
-  getUserByEmail(email: string, role: UserRoles): Promise<User | null>;
+  getBaseUserById(id: string): Promise<BaseUserRecord | null>;
+  getUserByEmail(email: string): Promise<LoginUserResultRecordDTO | null>;
   getStudentByAdmissionNumberAndSchoolCode(
     admissionNumber: string,
     schoolCode: string,
-  ): Promise<User | null>;
+  ): Promise<LoginUserResultRecordDTO | null>;
+  getAuthContextById(id: string): Promise<AuthContextDTO | null>;
 }

@@ -1,6 +1,6 @@
-import { JWTPayloadDTO } from "../dtos/authDto.js";
+import { TokenPayloadDTO } from "../dtos/tokenDto.js";
 
 export interface ITokenServices {
-  generate(payload: JWTPayloadDTO): Promise<string>;
-  verify(token: string): Promise<JWTPayloadDTO | null>;
+  generate(payload: TokenPayloadDTO): Promise<string>;
+  verify(token: string): Promise<TokenPayloadDTO | null>;
 }

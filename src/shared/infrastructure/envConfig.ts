@@ -4,11 +4,15 @@ import { z } from "zod";
 const envSchema = z.object({
   PORT: z.coerce.number().min(1).max(65535),
 
-  // NODE_ENV: z.enum(["development", "production", "test"]),
+  NODE_ENV: z.enum(["development", "production", "test"]),
 
   DATABASE_URL: z.string().url(),
 
   JWT_SECRET: z.string().min(32),
+
+  CLOUDINARY_CLOUD_NAME: z.string().min(1),
+  CLOUDINARY_API_KEY: z.string().min(1),
+  CLOUDINARY_API_SECRET: z.string().min(1),
 
   // REDIS_URL: z.string().url().optional(),
 });

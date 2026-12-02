@@ -1,7 +1,7 @@
 import app from "./app.js";
 
 import { connectDB } from "./shared/infrastructure/database/postgresConfig.js";
-import env from "./shared/infrastructure/database/envConfig.js";
+import env from "./shared/infrastructure/envConfig.js";
 
 const port = env.PORT;
 

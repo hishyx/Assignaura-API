@@ -22,6 +22,7 @@ export class User {
       id: this.id,
       name: this.name,
       role: this.role,
+      schoolId: this.schoolId,
     };
   }
 

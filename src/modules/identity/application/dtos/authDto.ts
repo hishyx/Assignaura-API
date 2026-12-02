@@ -1,3 +1,4 @@
+import { User } from "../../domain/entities/User.js";
 import UserRoles from "../../domain/enums/UserRoles.js";
 
 export interface LoginDTO {
@@ -6,6 +7,11 @@ export interface LoginDTO {
   schoolCode?: string;
   password: string;
   role: UserRoles;
+}
+
+export interface LoginUserResultRecordDTO {
+  user: User;
+  schoolIsActive: boolean | null;
 }
 
 export interface AuthResultDTO {
@@ -17,8 +23,13 @@ export interface AuthResultDTO {
   token: string;
 }
 
-export interface JWTPayloadDTO {
+export interface AuthContextDTO {
   id: string;
   name: string;
-  role: string;
+  role: UserRoles;
+  isActive: boolean;
+  school: {
+    id: string;
+    isActive: boolean;
+  } | null;
 }

@@ -1,31 +1,41 @@
 import { z } from "zod";
 
-export const newSchoolSchema = z
+const schoolAdminSchema = z.object({
+  name: z.string().trim().min(5),
+  email: z.email().trim(),
+  password: z
+    .string()
+    .min(8)
+    .refine(
+      (password) => !/\s/.test(password),
+      "Password must not contain whitespace",
+    ),
+});
+
+export const newSchoolSchema = z.object({
+  name: z.string().trim().min(5),
+  schoolCode: z.string().trim().min(3),
+  logo: z.instanceof(Buffer).optional(),
+  banner: z.instanceof(Buffer).optional(),
+  admin: schoolAdminSchema,
+});
+
+export const editSchoolSchema = z
   .object({
-    name: z.string().min(5),
-    schoolCode: z.string().min(3),
+    name: z.string().trim().min(5).optional(),
+    schoolCode: z.string().trim().min(3).optional(),
     logo: z.instanceof(Buffer).optional(),
     banner: z.instanceof(Buffer).optional(),
-    admin: z.object({
-      name: z.string().min(5),
-      email: z.string().min(7),
-      password: z.string().min(8),
-    }),
+    removeLogo: z.boolean().optional(),
+    removeBanner: z.boolean().optional(),
+    isActive: z.boolean().optional(),
+    adminsToRemove: z.array(z.uuid()).optional(),
+    adminsToAdd: z.array(schoolAdminSchema).optional(),
   })
-  .superRefine((school, ctx) => {
-    if (!school.admin.email.includes("@")) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["admin", "email"],
-        message: "Invalid email address",
-      });
-    }
-
-    if (/\s/.test(school.admin.password)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["admin", "password"],
-        message: "Password must not contain whitespace",
-      });
-    }
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "At least one field must be provided to update",
   });
+
+export const schoolRequestSchema = z.object({
+  email: z.email().trim().toLowerCase(),
+});

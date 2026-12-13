@@ -1,4 +1,4 @@
-import { TokenPayloadDTO } from "../../../modules/identity/application/dtos/tokenDto.js";
+import { TokenPayloadDTO } from "../../application/dtos/tokenDto.js";
 
 declare global {
   namespace Express {

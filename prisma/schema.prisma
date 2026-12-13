@@ -21,37 +21,235 @@ enum UserRole {
   PLATFORM_ADMIN
 }
 
+enum EnrollmentStatus {
+  ACTIVE
+  PROMOTED
+  TRANSFERRED
+  DROPPED
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AssignmentSubmissionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EVALUATED
+}
+
 //Models
 
-
 model User {
-  id              String    @id @default(uuid())
-  name            String
-  phone           String?
-  email           String?   @unique
-  admissionNumber String?
-  role            UserRole
-  schoolId        String?
-  passwordHash    String
-  isActive        Boolean   @default(true)
-  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
+  id                 String   @id @default(uuid())
+  name               String
+  phone              String?
+  email              String?  @unique
+  admissionNumber    String?
+  role               UserRole
+  schoolId           String?
+  passwordHash       String
+  profilePicUrl      String?
+  profilePicPublicId String?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(6)
 
-  school          School?   @relation(fields: [schoolId], references: [id])
+  school              School?              @relation(fields: [schoolId], references: [id])
+  classRooms          ClassRoom[]
+  enrollments           StudentEnrollment[]
+  teachingAssignments   TeachingAssignment[]
+  assignmentsCreated    Assignment[]           @relation("AssignmentCreator")
+  assignmentSubmissions AssignmentSubmission[] @relation("AssignmentStudent")
+  assignmentEvaluations AssignmentEvaluation[] @relation("AssignmentEvaluator")
 
   @@unique([schoolId, admissionNumber])
 }
 
 model School {
-  id         String   @id @default(uuid())
-  name       String
-  schoolCode String   @unique
-  logo       String?
-  banner     String?
-  isActive   Boolean  @default(true)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  id             String   @id @default(uuid())
+  name           String
+  schoolCode     String   @unique
+  logoUrl        String?
+  logoPublicId   String?
+  bannerUrl      String?
+  bannerPublicId String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
 
-  users      User[]
+  users               User[]
+  academicYears       AcademicYear[]
+  classRooms          ClassRoom[]
+  subjects            Subject[]
+  studentEnrollments  StudentEnrollment[]
+  teachingAssignments TeachingAssignment[]
 }
 
+model AcademicYear {
+  id        String   @id @default(uuid())
+  schoolId  String
+  name      String
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  isCurrent Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  school             School              @relation(fields: [schoolId], references: [id])
+  classRooms         ClassRoom[]
+  studentEnrollments StudentEnrollment[]
+}
+
+model ClassRoom {
+  id             String   @id @default(uuid())
+  class          String
+  division       String
+  schoolId       String
+  academicYearId String
+  classTeacherId String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  school              School               @relation(fields: [schoolId], references: [id])
+  academicYear        AcademicYear         @relation(fields: [academicYearId], references: [id])
+  classTeacher        User?                @relation(fields: [classTeacherId], references: [id])
+  studentEnrollments  StudentEnrollment[]
+  teachingAssignments TeachingAssignment[]
+}
+
+model TeachingAssignment {
+  id          String   @id @default(uuid())
+  schoolId    String
+  teacherId   String
+  subjectId   String
+  classroomId String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  school    School    @relation(fields: [schoolId], references: [id])
+  teacher   User      @relation(fields: [teacherId], references: [id])
+  subject   Subject   @relation(fields: [subjectId], references: [id])
+  classroom   ClassRoom    @relation(fields: [classroomId], references: [id])
+  assignments Assignment[]
+}
+
+model Subject {
+  id        String   @id @default(uuid())
+  name      String
+  schoolId  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  school              School               @relation(fields: [schoolId], references: [id])
+  studentEnrollments  StudentEnrollment[]
+  teachingAssignments TeachingAssignment[]
+}
+
+model StudentEnrollment {
+  id               String           @id @default(uuid())
+  studentId        String
+  schoolId         String
+  classroomId      String
+  academicYearId   String
+  secondLanguageId String?
+  enrollmentDate   DateTime         @default(now()) @db.Timestamptz(6)
+  status           EnrollmentStatus @default(ACTIVE)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(6)
+
+  student        User         @relation(fields: [studentId], references: [id])
+  school         School       @relation(fields: [schoolId], references: [id])
+  classroom      ClassRoom    @relation(fields: [classroomId], references: [id])
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id])
+  secondLanguage Subject?     @relation(fields: [secondLanguageId], references: [id])
+}
+
+model Assignment {
+  id                       String           @id @default(uuid())
+  teachingAssignmentId     String
+  createdBy                String
+  title                    String
+  description              String?          @db.Text
+  dueAt                    DateTime?        @db.Timestamptz(6)
+  allowLateSubmissions     Boolean          @default(false)
+  status                   AssignmentStatus @default(DRAFT)
+  publishedAt              DateTime?        @db.Timestamptz(6)
+  correctAnswersReleasedAt DateTime?        @db.Timestamptz(6)
+  createdAt                DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt                DateTime         @updatedAt @db.Timestamptz(6)
+
+  teachingAssignment TeachingAssignment     @relation(fields: [teachingAssignmentId], references: [id])
+  creator            User                   @relation("AssignmentCreator", fields: [createdBy], references: [id])
+  attachments        AssignmentAttachment[]
+  submissions        AssignmentSubmission[]
+}
+
+model AssignmentAttachment {
+  id           String   @id @default(uuid())
+  assignmentId String
+  fileName     String
+  fileKey      String
+  mimeType     String
+  fileSize     Int
+  sequence     Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+}
+
+model AssignmentSubmission {
+  id          String                     @id @default(uuid())
+  assignmentId String
+  studentId   String
+  status      AssignmentSubmissionStatus @default(IN_PROGRESS)
+  submittedAt DateTime?                  @db.Timestamptz(6)
+  createdAt   DateTime                   @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime                   @updatedAt @db.Timestamptz(6)
+
+  assignment  Assignment                       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student     User                             @relation("AssignmentStudent", fields: [studentId], references: [id])
+  attachments AssignmentSubmissionAttachment[]
+  evaluation  AssignmentEvaluation?
+
+  @@unique([assignmentId, studentId])
+}
+
+model AssignmentSubmissionAttachment {
+  id           String   @id @default(uuid())
+  submissionId String
+  fileName     String
+  fileKey      String
+  mimeType     String
+  fileSize     Int
+  sequence     Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model AssignmentEvaluation {
+  id            String    @id @default(uuid())
+  submissionId  String    @unique
+  evaluatedBy   String
+  marksObtained Decimal   @db.Decimal(10, 2)
+  feedback      String?   @db.Text
+  evaluatedAt   DateTime  @default(now()) @db.Timestamptz(6)
+  publishedAt   DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(6)
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  evaluator  User                 @relation("AssignmentEvaluator", fields: [evaluatedBy], references: [id])
+}
+
+model SchoolRequest {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+}

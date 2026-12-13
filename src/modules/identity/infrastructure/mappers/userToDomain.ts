@@ -1,6 +1,6 @@
-import { User } from "../../domain/entities/User.js";
+import UserRoles from "../../../../shared/domain/enums/UserRoles.js";
 import { User as PrismaUser } from "../../../../../generated/prisma/client.js";
-import UserRoles from "../../domain/enums/UserRoles.js";
+import { User } from "../../domain/entities/User.js";
 
 const userToDomain = (user: PrismaUser | null): User | null => {
   if (!user) return null;

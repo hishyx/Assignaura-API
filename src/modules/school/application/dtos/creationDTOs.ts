@@ -1,10 +1,12 @@
-import { School } from "../../domain/entities/School.js";
+import { School, SchoolDTO } from "../../domain/entities/School.js";
 
 export interface addSchoolDTO {
   name: string;
   schoolCode: string;
-  logo?: string;
-  banner?: string;
+  logoUrl?: string;
+  logoPublicId?: string;
+  bannerUrl?: string;
+  bannerPublicId?: string;
   admin: {
     name: string;
     email: string;
@@ -24,8 +26,16 @@ export interface newSchoolDTO {
   };
 }
 
-export interface newSchoolResultDTO {
+export interface SchoolRepositoryResultDTO {
   school: School | null;
+  admin: {
+    name: string;
+    email: string;
+  } | null;
+}
+
+export interface newSchoolResultDTO {
+  school: SchoolDTO | null;
   admin: {
     name: string;
     email: string;

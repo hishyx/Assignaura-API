@@ -1,14 +1,15 @@
 import { NextFunction, Request, Response } from "express";
 import AppError from "../../application/AppError.js";
-import { ITokenServices } from "../../../modules/identity/application/interfaces/ITokenService.js";
-import IAuthMiddleware from "../interfaces/IAuthMiddleware.js";
-import UserRoles from "../../../modules/identity/domain/enums/UserRoles.js";
-import { IUserRepository } from "../../../modules/identity/application/interfaces/IUserRepository.js";
+import { AuthContextDTO } from "../../application/dtos/tokenDto.js";
+import { ITokenServices } from "../../application/interfaces/ITokenService.js";
+import UserRoles from "../../domain/enums/UserRoles.js";
 
-export class AuthMiddlewares implements IAuthMiddleware {
+export class AuthMiddlewares {
   constructor(
     private tokenService: ITokenServices,
-    private userRepo: IUserRepository,
+    private userRepo: {
+      getAuthContextById(id: string): Promise<AuthContextDTO | null>;
+    },
   ) {}
 
   isAuthenticated = async (
@@ -16,15 +17,9 @@ export class AuthMiddlewares implements IAuthMiddleware {
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
-    const authHeader = req.headers.authorization;
+    const token = req.cookies?.accessToken;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return next(new AppError("Authentication token required", 401));
-    }
-
-    const token = authHeader.split(" ")[1];
-
-    if (!token) {
+    if (typeof token !== "string" || !token) {
       return next(new AppError("Authentication token required", 401));
     }
 
@@ -37,7 +32,8 @@ export class AuthMiddlewares implements IAuthMiddleware {
     const userAuthContext = await this.userRepo.getAuthContextById(user.id);
 
     if (
-      !userAuthContext?.isActive ||
+      !userAuthContext ||
+      !userAuthContext.isActive ||
       userAuthContext.school?.isActive === false
     ) {
       return next(
@@ -48,7 +44,12 @@ export class AuthMiddlewares implements IAuthMiddleware {
       );
     }
 
-    req.user = user;
+    req.user = {
+      id: userAuthContext.id,
+      name: userAuthContext.name,
+      role: userAuthContext.role,
+      schoolId: userAuthContext.school?.id ?? null,
+    };
 
     next();
   };

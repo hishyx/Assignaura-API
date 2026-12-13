@@ -1,13 +1,12 @@
 import AppError from "../../../../shared/application/AppError.js";
-import { User } from "../../domain/entities/User.js";
-import UserRoles from "../../domain/enums/UserRoles.js";
+import { IPasswordHasher } from "../../../../shared/application/interfaces/IPasswordHasher.js";
+import { ITokenServices } from "../../../../shared/application/interfaces/ITokenService.js";
+import UserRoles from "../../../../shared/domain/enums/UserRoles.js";
 import {
-  LoginDTO,
   AuthResultDTO,
+  LoginDTO,
   LoginUserResultRecordDTO,
 } from "../dtos/authDto.js";
-import { IPasswordHasher } from "../interfaces/IPasswordHasher.js";
-import { ITokenServices } from "../interfaces/ITokenService.js";
 import { IUserRepository } from "../interfaces/IUserRepository.js";
 
 export default class LoginUser {
@@ -20,7 +19,7 @@ export default class LoginUser {
   execute = async (data: LoginDTO): Promise<AuthResultDTO> => {
     let userData: LoginUserResultRecordDTO | null = null;
 
-    if (data.role === UserRoles.STUDENT) {
+    if (data.role === UserRoles.STUDENT || (!data.role && data.admissionNumber)) {
       if (!data.admissionNumber || !data.schoolCode) {
         throw new AppError("Invalid credentials", 401);
       }
@@ -35,9 +34,14 @@ export default class LoginUser {
       }
 
       userData = await this.userRepo.getUserByEmail(data.email);
-    }
 
-    if (!userData) {
+            console.log("User data is ",userData);
+     if(userData && userData.user.getRole ===UserRoles.STUDENT)throw new AppError("Login with schoolCode",401);
+
+    }
+      
+   
+ if (!userData || (data.role && userData.user.getRole !== data.role)) {
       throw new AppError("Invalid credentials", 401);
     }
 

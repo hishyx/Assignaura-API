@@ -1,0 +1,5 @@
+enum OTP_REASONS {
+  FORGOT_PASSWORD = "FORGOT_PASSWORD",
+}
+
+export default OTP_REASONS;

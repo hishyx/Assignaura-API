@@ -1,12 +1,12 @@
+import UserRoles from "../../../../shared/domain/enums/UserRoles.js";
 import { User } from "../../domain/entities/User.js";
-import UserRoles from "../../domain/enums/UserRoles.js";
 
 export interface LoginDTO {
   admissionNumber?: string;
   email?: string;
   schoolCode?: string;
   password: string;
-  role: UserRoles;
+  role?: UserRoles;
 }
 
 export interface LoginUserResultRecordDTO {
@@ -21,15 +21,4 @@ export interface AuthResultDTO {
     role: string;
   };
   token: string;
-}
-
-export interface AuthContextDTO {
-  id: string;
-  name: string;
-  role: UserRoles;
-  isActive: boolean;
-  school: {
-    id: string;
-    isActive: boolean;
-  } | null;
 }

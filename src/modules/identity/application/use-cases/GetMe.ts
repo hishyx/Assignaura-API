@@ -1,12 +1,12 @@
 import AppError from "../../../../shared/application/AppError.js";
-import { BaseUserResultDTO, GetMeDTO } from "../dtos/userDto.js";
+import { BaseUserResultDTO } from "../dtos/userDto.js";
 import { IUserRepository } from "../interfaces/IUserRepository.js";
 
 export default class GetMe {
   constructor(private readonly userRepo: IUserRepository) {}
 
-  execute = async (data: GetMeDTO): Promise<BaseUserResultDTO> => {
-    const user = await this.userRepo.getBaseUserById(data.userId);
+  execute = async (userId: string): Promise<BaseUserResultDTO> => {
+    const user = await this.userRepo.getBaseUserById(userId);
 
     if (!user) {
       throw new AppError("User not found", 404);
@@ -17,8 +17,17 @@ export default class GetMe {
     }
 
     return {
+      id: user.id,
       name: user.name,
       email: user.email,
+      phone: user.phone,
+      admissionNumber: user.admissionNumber,
+      role: user.role,
+      schoolId: user.schoolId,
+      profilePicUrl: user.profilePicUrl,
+      isActive: user.isActive,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
       school: user.school,
     };
   };

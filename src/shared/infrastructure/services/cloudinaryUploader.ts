@@ -1,15 +1,11 @@
-import { UploadApiResponse } from "cloudinary";
-import IImageUploadService from "../../application/interfaces/IImageUploadService.js";
-import cloudinary from "../storage/cloudinaryConfig.js";
 import { Readable } from "stream";
+import IImageUploadService, {
+  UploadedImage,
+} from "../../application/interfaces/IImageUploadService.js";
+import cloudinary from "../storage/cloudinaryConfig.js";
 
 export default class ImageUploadService implements IImageUploadService {
-  constructor() {}
-
-  async uploadImage(
-    buffer: Buffer,
-    folder: string,
-  ): Promise<UploadApiResponse> {
+  async uploadImage(buffer: Buffer, folder: string): Promise<UploadedImage> {
     return new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
@@ -21,15 +17,22 @@ export default class ImageUploadService implements IImageUploadService {
             return reject(error);
           }
 
-          if (!result) {
+          if (!result?.secure_url || !result.public_id) {
             return reject(new Error("Cloudinary upload failed"));
           }
 
-          resolve(result);
+          resolve({
+            url: result.secure_url,
+            publicId: result.public_id,
+          });
         },
       );
 
       Readable.from([buffer]).pipe(uploadStream);
     });
+  }
+
+  async deleteImage(publicId: string): Promise<void> {
+    await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
   }
 }

@@ -1,61 +1,267 @@
-import UserRepository from "../modules/identity/infrastructure/repositories/UserRepository.js";
-
-import LoginUser from "../modules/identity/application/use-cases/LoginUser.js";
+import CreateAcademicYear from "../modules/academic-year/application/use-cases/CreateAcademicYear.js";
+import EditAcademicYear from "../modules/academic-year/application/use-cases/EditAcademicYear.js";
+import GetAcademicYears from "../modules/academic-year/application/use-cases/GetAcademicYears.js";
+import AcademicYearRepository from "../modules/academic-year/infrastructure/repositories/AcademicYearRepository.js";
+import AcademicYearController from "../modules/academic-year/presentation/controllers/AcademicYearController.js";
+import academicYearRoutesFactory from "../modules/academic-year/presentation/routes/academicYearRoutes.js";
+import { GetPlatformAnalytics } from "../modules/analytics/application/use-cases/GetPlatformAnalytics.js";
+import { GetSchoolAnalytics } from "../modules/analytics/application/use-cases/GetSchoolAnalytics.js";
+import { GetStudentAnalytics } from "../modules/analytics/application/use-cases/GetStudentAnalytics.js";
+import { GetTeacherAnalytics } from "../modules/analytics/application/use-cases/GetTeacherAnalytics.js";
+import { AnalyticsController } from "../modules/analytics/presentation/controllers/AnalyticsController.js";
+import analyticsRoutesFactory from "../modules/analytics/presentation/routes/analyticsRoutes.js";
+import CreateAssignment from "../modules/assignment/application/use-cases/CreateAssignment.js";
+import EditAssignment from "../modules/assignment/application/use-cases/EditAssignment.js";
+import GetAssignmentById from "../modules/assignment/application/use-cases/GetAssignmentById.js";
+import GetAssignments from "../modules/assignment/application/use-cases/GetAssignments.js";
+import GetStudentAssignmentById from "../modules/assignment/application/use-cases/GetStudentAssignmentById.js";
+import GetStudentAssignments from "../modules/assignment/application/use-cases/GetStudentAssignments.js";
+import AssignmentRepository from "../modules/assignment/infrastructure/repositories/AssignmentRepository.js";
+import AssignmentController from "../modules/assignment/presentation/controllers/AssignmentController.js";
+import assignmentRoutesFactory from "../modules/assignment/presentation/routes/assignmentRoutes.js";
+import CreateClassroom from "../modules/classroom/application/use-cases/CreateClassroom.js";
+import DeleteClassroom from "../modules/classroom/application/use-cases/DeleteClassroom.js";
+import EditClassroom from "../modules/classroom/application/use-cases/EditClassroom.js";
+import GetClassroomById from "../modules/classroom/application/use-cases/GetClassroomById.js";
+import GetClassrooms from "../modules/classroom/application/use-cases/GetClassrooms.js";
+import ClassroomRepository from "../modules/classroom/infrastructure/repositories/ClassroomRepository.js";
+import ClassroomController from "../modules/classroom/presentation/controllers/ClassroomController.js";
+import classroomRoutesFactory from "../modules/classroom/presentation/routes/classroomRoutes.js";
+import CreateUser from "../modules/identity/application/use-cases/CreateUser.js";
+import DeleteUser from "../modules/identity/application/use-cases/DeleteUser.js";
+import EditUser from "../modules/identity/application/use-cases/EditUser.js";
 import GetMe from "../modules/identity/application/use-cases/GetMe.js";
-import BcryptServices from "../shared/infrastructure/services/bcrypt.js";
+import GetUserById from "../modules/identity/application/use-cases/GetUserById.js";
+import GetUsers from "../modules/identity/application/use-cases/GetUsers.js";
+import LoginUser from "../modules/identity/application/use-cases/LoginUser.js";
+import SendOtp from "../modules/identity/application/use-cases/SendOtp.js";
+import VerifyOtp from "../modules/identity/application/use-cases/VerifyOtp.js";
+import UserRepository from "../modules/identity/infrastructure/repositories/UserRepository.js";
+import JWTTokenServices from "../modules/identity/infrastructure/services/jwt.js";
 import AuthController from "../modules/identity/presentation/controllers/AuthController.js";
 import UserController from "../modules/identity/presentation/controllers/UserController.js";
-import JWTTokenServices from "../modules/identity/infrastructure/services/jwt.js";
 import authRoutesFactory from "../modules/identity/presentation/routes/authRoute.js";
 import userRoutesFactory from "../modules/identity/presentation/routes/userRoutes.js";
-import { AuthMiddlewares } from "../shared/presentation/middlewares/authMiddleware.js";
-import { createNewSchool } from "../modules/school/application/use-cases/createSchool.js";
+import { CreateSchool } from "../modules/school/application/use-cases/createSchool.js";
+import { CreateSchoolRequest } from "../modules/school/application/use-cases/createSchoolRequest.js";
+import { DeleteSchool } from "../modules/school/application/use-cases/deleteSchool.js";
+import { EditSchool } from "../modules/school/application/use-cases/editSchool.js";
+import { GetAllSchools } from "../modules/school/application/use-cases/getAllSchools.js";
+import { GetSchoolInfo } from "../modules/school/application/use-cases/getSchoolInfo.js";
+import { GetSchoolRequests } from "../modules/school/application/use-cases/getSchoolRequests.js";
 import SchoolRepository from "../modules/school/infrastructure/repositories/SchoolRepository.js";
 import { SchoolController } from "../modules/school/presentation/controllers/schoolControllers.js";
 import schoolRoutesFactory from "../modules/school/presentation/routes/schoolRoutes.js";
-import { fileUploadFactory } from "../shared/presentation/middlewares/fileUpload.js";
+import CreateSubject from "../modules/subject/application/use-cases/CreateSubject.js";
+import DeleteSubject from "../modules/subject/application/use-cases/DeleteSubject.js";
+import EditSubject from "../modules/subject/application/use-cases/EditSubject.js";
+import GetSubjects from "../modules/subject/application/use-cases/GetSubjects.js";
+import SubjectRepository from "../modules/subject/infrastructure/repositories/SubjectRepository.js";
+import SubjectController from "../modules/subject/presentation/controllers/SubjectController.js";
+import subjectRoutesFactory from "../modules/subject/presentation/routes/subjectRoutes.js";
+import CreateTeachingAssignment from "../modules/teaching-assignment/application/use-cases/CreateTeachingAssignment.js";
+import DeleteTeachingAssignment from "../modules/teaching-assignment/application/use-cases/DeleteTeachingAssignment.js";
+import EditTeachingAssignment from "../modules/teaching-assignment/application/use-cases/EditTeachingAssignment.js";
+import GetTeachingAssignments from "../modules/teaching-assignment/application/use-cases/GetTeachingAssignments.js";
+import TeachingAssignmentRepository from "../modules/teaching-assignment/infrastructure/repositories/TeachingAssignmentRepository.js";
+import TeachingAssignmentController from "../modules/teaching-assignment/presentation/controllers/TeachingAssignmentController.js";
+import teachingAssignmentRoutesFactory from "../modules/teaching-assignment/presentation/routes/teachingAssignmentRoutes.js";
+import BcryptServices from "../shared/infrastructure/services/bcrypt.js";
 import ImageUploadService from "../shared/infrastructure/services/cloudinaryUploader.js";
+import { AuthMiddlewares } from "../shared/presentation/middlewares/authMiddleware.js";
+import { fileUploadFactory } from "../shared/presentation/middlewares/fileUpload.js";
 
 const userRepository = new UserRepository();
+const schoolRepo = new SchoolRepository();
+const classroomRepository = new ClassroomRepository();
+const subjectRepository = new SubjectRepository();
+const teachingAssignmentRepository = new TeachingAssignmentRepository();
+const academicYearRepository = new AcademicYearRepository();
+const assignmentRepository = new AssignmentRepository();
 const bcryptHashingService = new BcryptServices();
 const jwtServices = new JWTTokenServices();
+const imageUploaderService = new ImageUploadService();
+
 export const authMiddleware = new AuthMiddlewares(jwtServices, userRepository);
 
-const ImageUploaderMiddleware = fileUploadFactory(
+const imageUploaderMiddleware = fileUploadFactory(
   ["image/jpeg", "image/png", "image/webp"],
   "Only JPEG, PNG and WEBP images are allowed",
   2,
 );
 
-const imageUploaderService = new ImageUploadService();
+const loginUser = new LoginUser(
+  userRepository,
+  bcryptHashingService,
+  jwtServices,
+);
+const getMe = new GetMe(userRepository);
+const getUsers = new GetUsers(userRepository);
+const getUserById = new GetUserById(userRepository);
+const createUser = new CreateUser(
+  userRepository,
+  bcryptHashingService,
+  imageUploaderService,
+);
+const editUser = new EditUser(
+  userRepository,
+  bcryptHashingService,
+  imageUploaderService,
+);
+const deleteUser = new DeleteUser(userRepository);
+const sendOtp = new SendOtp();
+const verifyOtp = new VerifyOtp();
+const getPlatformAnalytics = new GetPlatformAnalytics(
+  userRepository,
+  schoolRepo,
+);
+const getSchoolAnalytics = new GetSchoolAnalytics(
+  userRepository,
+  classroomRepository,
+);
+const getTeacherAnalytics = new GetTeacherAnalytics(
+  teachingAssignmentRepository,
+);
+const getStudentAnalytics = new GetStudentAnalytics(assignmentRepository);
+const getClassrooms = new GetClassrooms(classroomRepository);
+const getClassroomById = new GetClassroomById(classroomRepository);
+const createClassroom = new CreateClassroom(classroomRepository);
+const editClassroom = new EditClassroom(classroomRepository);
+const deleteClassroom = new DeleteClassroom(classroomRepository);
+const getSubjects = new GetSubjects(subjectRepository);
+const createSubject = new CreateSubject(subjectRepository);
+const editSubject = new EditSubject(subjectRepository);
+const deleteSubject = new DeleteSubject(subjectRepository);
+const getTeachingAssignments = new GetTeachingAssignments(
+  teachingAssignmentRepository,
+);
+const createTeachingAssignment = new CreateTeachingAssignment(
+  teachingAssignmentRepository,
+);
+const editTeachingAssignment = new EditTeachingAssignment(
+  teachingAssignmentRepository,
+);
+const deleteTeachingAssignment = new DeleteTeachingAssignment(
+  teachingAssignmentRepository,
+);
+const getAcademicYears = new GetAcademicYears(academicYearRepository);
+const createAcademicYear = new CreateAcademicYear(academicYearRepository);
+const editAcademicYear = new EditAcademicYear(academicYearRepository);
+const getAssignments = new GetAssignments(assignmentRepository);
+const getAssignmentById = new GetAssignmentById(assignmentRepository);
+const createAssignment = new CreateAssignment(assignmentRepository);
+const editAssignment = new EditAssignment(assignmentRepository);
+const getStudentAssignments = new GetStudentAssignments(assignmentRepository);
+const getStudentAssignmentById = new GetStudentAssignmentById(
+  assignmentRepository,
+);
+const createSchool = new CreateSchool(
+  schoolRepo,
+  userRepository,
+  bcryptHashingService,
+  imageUploaderService,
+);
+const getSchoolInfo = new GetSchoolInfo(schoolRepo);
+const getAllSchools = new GetAllSchools(schoolRepo);
+const deleteSchool = new DeleteSchool(schoolRepo);
+const createSchoolRequest = new CreateSchoolRequest(schoolRepo);
+const getSchoolRequests = new GetSchoolRequests(schoolRepo);
+const editSchool = new EditSchool(
+  schoolRepo,
+  userRepository,
+  bcryptHashingService,
+  imageUploaderService,
+);
 
-const schoolRepo = new SchoolRepository();
-
-const authUseCases = {
-  login: new LoginUser(userRepository, bcryptHashingService, jwtServices),
-};
-
-const userUseCases = {
-  getMe: new GetMe(userRepository),
-};
-
-const schoolUseCases = {
-  createSchool: new createNewSchool(
-    schoolRepo,
-    bcryptHashingService,
-    imageUploaderService,
-  ),
-};
-
-const schoolController = new SchoolController(schoolUseCases);
-
-const authController = new AuthController(authUseCases);
-const userController = new UserController(userUseCases);
+const authController = new AuthController(loginUser, sendOtp, verifyOtp);
+const userController = new UserController(
+  getMe,
+  getUsers,
+  getUserById,
+  createUser,
+  editUser,
+  deleteUser,
+);
+const schoolController = new SchoolController(
+  createSchool,
+  getSchoolInfo,
+  getAllSchools,
+  editSchool,
+  deleteSchool,
+  createSchoolRequest,
+  getSchoolRequests,
+);
+const analyticsController = new AnalyticsController(
+  getPlatformAnalytics,
+  getSchoolAnalytics,
+  getTeacherAnalytics,
+  getStudentAnalytics,
+);
+const classroomController = new ClassroomController(
+  getClassrooms,
+  getClassroomById,
+  createClassroom,
+  editClassroom,
+  deleteClassroom,
+);
+const subjectController = new SubjectController(
+  getSubjects,
+  createSubject,
+  editSubject,
+  deleteSubject,
+);
+const teachingAssignmentController = new TeachingAssignmentController(
+  getTeachingAssignments,
+  createTeachingAssignment,
+  editTeachingAssignment,
+  deleteTeachingAssignment,
+);
+const academicYearController = new AcademicYearController(
+  getAcademicYears,
+  createAcademicYear,
+  editAcademicYear,
+);
+const assignmentController = new AssignmentController(
+  getAssignments,
+  getAssignmentById,
+  createAssignment,
+  editAssignment,
+  getStudentAssignments,
+  getStudentAssignmentById,
+);
 
 export const authRoutes = authRoutesFactory(authController);
-export const userRoutes = userRoutesFactory(userController, authMiddleware);
+export const userRoutes = userRoutesFactory(
+  userController,
+  authMiddleware,
+  imageUploaderMiddleware,
+);
 export const schoolRoutes = schoolRoutesFactory(
   schoolController,
   authMiddleware,
-  ImageUploaderMiddleware,
+  imageUploaderMiddleware,
+);
+export const analyticsRoutes = analyticsRoutesFactory(
+  analyticsController,
+  authMiddleware,
+);
+export const classroomRoutes = classroomRoutesFactory(
+  classroomController,
+  authMiddleware,
+);
+export const subjectRoutes = subjectRoutesFactory(
+  subjectController,
+  authMiddleware,
+);
+export const teachingAssignmentRoutes = teachingAssignmentRoutesFactory(
+  teachingAssignmentController,
+  authMiddleware,
+);
+export const academicYearRoutes = academicYearRoutesFactory(
+  academicYearController,
+  authMiddleware,
+);
+export const assignmentRoutes = assignmentRoutesFactory(
+  assignmentController,
+  authMiddleware,
 );

@@ -1,4 +1,4 @@
-import UserRoles from "../enums/UserRoles.js";
+import UserRoles from "../../../../shared/domain/enums/UserRoles.js";
 
 export class User {
   constructor(
@@ -15,6 +15,10 @@ export class User {
 
   get getPasswordHash(): string {
     return this.passwordHash;
+  }
+
+  get getRole(): UserRoles {
+    return this.role;
   }
 
   get getSafeUser() {

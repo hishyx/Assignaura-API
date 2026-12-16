@@ -125,6 +125,18 @@ export default class TeachingAssignmentRepository
     return Boolean(classroom);
   };
 
+  getClassroomAuthInfo = async (
+    classroomId: string,
+  ): Promise<{ schoolId: string; classTeacherId: string | null } | null> => {
+    return prisma.classRoom.findUnique({
+      where: { id: classroomId },
+      select: {
+        schoolId: true,
+        classTeacherId: true,
+      },
+    });
+  };
+
   assignmentExists = async (
     schoolId: string,
     teacherId: string,

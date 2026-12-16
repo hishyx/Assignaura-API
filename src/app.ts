@@ -11,6 +11,7 @@ import {
   schoolRoutes,
   subjectRoutes,
   teachingAssignmentRoutes,
+  timetableRoutes,
   userRoutes,
 } from "./bootstrap/container.js";
 
@@ -18,7 +19,11 @@ const app = express();
 
 app.use(
   cors({
-    origin: ["http://localhost:5173","http://localhost:5174"],
+    origin: [
+      "http://localhost:5173",
+      "http://localhost:5174",
+      "https://assignaura-web-app.vercel.app",
+    ],
     credentials: true,
   }),
 );
@@ -34,6 +39,7 @@ app.use("/api/subject/", subjectRoutes);
 app.use("/api/teaching-assignment/", teachingAssignmentRoutes);
 app.use("/api/academic-year/", academicYearRoutes);
 app.use("/api/assignment/", assignmentRoutes);
+app.use("/api/timetable/", timetableRoutes);
 app.use("/api/analytics/", analyticsRoutes);
 
 // Global Error Handler

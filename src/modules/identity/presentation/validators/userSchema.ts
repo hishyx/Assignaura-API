@@ -54,3 +54,11 @@ export const editUserSchema = z
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "At least one field must be provided to update",
   });
+
+export const accountCenterOptionsSchema = z.object({
+  isPrivate: z.boolean().optional(),
+});
+
+export const updateAccountCenterPrivacySchema = z.object({
+  isPrivate: z.boolean(),
+});

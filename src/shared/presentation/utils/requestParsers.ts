@@ -1,6 +1,10 @@
 import { Request } from "express";
 import AppError from "../../application/AppError.js";
-import { isValidImageBuffer } from "../middlewares/fileUpload.js";
+import { UploadFile } from "../../application/interfaces/IStorageProvider.js";
+import {
+  isValidAttachmentBuffer,
+  isValidImageBuffer,
+} from "../middlewares/fileUpload.js";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -76,4 +80,25 @@ export const extractProfilePicBuffer = (req: Request): Buffer | undefined => {
   }
 
   return profilePic;
+};
+
+export const extractAttachmentFiles = (req: Request): UploadFile[] => {
+  const files = Array.isArray(req.files)
+    ? (req.files as Express.Multer.File[])
+    : [];
+
+  return files.map((file) => {
+    if (!isValidAttachmentBuffer(file.buffer, file.mimetype)) {
+      throw new AppError(
+        `Invalid file content for ${file.originalname || "attachment"}`,
+        400,
+      );
+    }
+
+    return {
+      buffer: file.buffer,
+      fileName: file.originalname,
+      mimeType: file.mimetype,
+    };
+  });
 };

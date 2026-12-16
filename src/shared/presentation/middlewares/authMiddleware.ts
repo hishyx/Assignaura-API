@@ -3,6 +3,11 @@ import AppError from "../../application/AppError.js";
 import { AuthContextDTO } from "../../application/dtos/tokenDto.js";
 import { ITokenServices } from "../../application/interfaces/ITokenService.js";
 import UserRoles from "../../domain/enums/UserRoles.js";
+import {
+  ACCESS_TOKEN_COOKIE,
+  REFRESH_TOKEN_COOKIE,
+  setAccessTokenCookie,
+} from "../utils/authCookies.js";
 
 export class AuthMiddlewares {
   constructor(
@@ -17,19 +22,32 @@ export class AuthMiddlewares {
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
-    const token = req.cookies?.accessToken;
+    const accessToken = req.cookies?.[ACCESS_TOKEN_COOKIE];
+    const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE];
 
-    if (typeof token !== "string" || !token) {
-      return next(new AppError("Authentication token required", 401));
+    const accessUser =
+      typeof accessToken === "string" && accessToken
+        ? await this.tokenService.verifyAccessToken(accessToken)
+        : null;
+
+    let userId = accessUser?.id;
+    let needsAccessRefresh = false;
+
+    if (!userId) {
+      const refreshPayload =
+        typeof refreshToken === "string" && refreshToken
+          ? await this.tokenService.verifyRefreshToken(refreshToken)
+          : null;
+
+      if (!refreshPayload) {
+        return next(new AppError("Authentication required", 401));
+      }
+
+      userId = refreshPayload.id;
+      needsAccessRefresh = true;
     }
 
-    const user = await this.tokenService.verify(token);
-
-    if (!user) {
-      return next(new AppError("Invalid token", 401));
-    }
-
-    const userAuthContext = await this.userRepo.getAuthContextById(user.id);
+    const userAuthContext = await this.userRepo.getAuthContextById(userId);
 
     if (
       !userAuthContext ||
@@ -44,12 +62,20 @@ export class AuthMiddlewares {
       );
     }
 
-    req.user = {
+    const reqUser = {
       id: userAuthContext.id,
       name: userAuthContext.name,
       role: userAuthContext.role,
       schoolId: userAuthContext.school?.id ?? null,
     };
+
+    if (needsAccessRefresh) {
+      const newAccessToken =
+        await this.tokenService.generateAccessToken(reqUser);
+      setAccessTokenCookie(res, newAccessToken);
+    }
+
+    req.user = reqUser;
 
     next();
   };

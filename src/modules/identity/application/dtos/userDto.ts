@@ -116,3 +116,28 @@ export interface EditUserRepoDTO {
   profilePicUrl?: string | null;
   profilePicPublicId?: string | null;
 }
+
+export interface AccountCenterMemberDTO {
+  id: string;
+  userId: string;
+  name: string;
+  email: string | null;
+  admissionNumber: string | null;
+  role: UserRoles;
+  schoolId: string | null;
+  profilePicUrl: string | null;
+  isShared: boolean;
+  school: {
+    id: string;
+    name: string;
+    schoolCode: string;
+    logoUrl: string | null;
+  } | null;
+}
+
+export interface AccountCenterDTO {
+  id: string | null;
+  ownerId: string;
+  isPrivate: boolean;
+  accounts: AccountCenterMemberDTO[];
+}

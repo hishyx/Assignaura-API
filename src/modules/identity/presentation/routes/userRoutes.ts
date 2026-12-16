@@ -34,6 +34,20 @@ export default function userRoutesFactory(
   routes.route("/me").get(userControllers.getMe);
 
   routes
+    .route("/account-center")
+    .get(userControllers.getAccountCenter)
+    .post(userControllers.addToAccountCenter)
+    .patch(userControllers.updateAccountCenterPrivacy);
+
+  routes
+    .route("/account-center/switch/:id")
+    .post(userControllers.switchAccount);
+
+  routes
+    .route("/account-center/:id")
+    .delete(userControllers.removeFromAccountCenter);
+
+  routes
     .route("/platform-admins")
     .get(
       authMiddleware.isAuthorizedFactory(UserRoles.PLATFORM_ADMIN),
@@ -69,14 +83,7 @@ export default function userRoutesFactory(
 
   routes
     .route("/:id")
-    .get(
-      authMiddleware.isAuthorizedFactory(
-        UserRoles.PLATFORM_ADMIN,
-        UserRoles.SCHOOL_ADMIN,
-        UserRoles.TEACHER,
-      ),
-      userControllers.getUserById,
-    )
+    .get(userControllers.getUserById)
     .patch(
       authMiddleware.isAuthorizedFactory(
         UserRoles.PLATFORM_ADMIN,

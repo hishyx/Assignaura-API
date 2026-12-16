@@ -11,10 +11,7 @@ export interface GetUserByIdRequester {
 
 export default class GetUserById {
   constructor(
-    private readonly userRepo: Pick<
-      IUserRepository,
-      "getUserById" | "isStudentOfClassTeacher"
-    >,
+    private readonly userRepo: Pick<IUserRepository, "getUserById">,
   ) {}
 
   execute = async (
@@ -34,22 +31,6 @@ export default class GetUserById {
         user.role === UserRoles.PLATFORM_ADMIN
       ) {
         throw new AppError("Forbidden", 403);
-      }
-
-      if (requester.role === UserRoles.TEACHER) {
-        if (user.role !== UserRoles.STUDENT) {
-          throw new AppError("Forbidden", 403);
-        }
-
-        const isAllowed = await this.userRepo.isStudentOfClassTeacher(
-          targetUserId,
-          requester.userId,
-          requester.schoolId,
-        );
-
-        if (!isAllowed) {
-          throw new AppError("Forbidden", 403);
-        }
       }
     }
 

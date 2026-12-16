@@ -1,5 +1,8 @@
 import { Request, Response } from "express";
-import env from "../../../../shared/infrastructure/envConfig.js";
+import {
+  clearAuthCookies,
+  setAuthCookies,
+} from "../../../../shared/presentation/utils/authCookies.js";
 import LoginUser from "../../application/use-cases/LoginUser.js";
 import SendOtp from "../../application/use-cases/SendOtp.js";
 import VerifyOtp from "../../application/use-cases/VerifyOtp.js";
@@ -21,12 +24,7 @@ export default class AuthController {
 
     const result = await this.loginUser.execute(data);
 
-    res.cookie("accessToken", result.token, {
-      httpOnly: true,
-      secure: env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 1000,
-    });
+    setAuthCookies(res, result.accessToken, result.refreshToken);
 
     res.status(200).json({
       success: true,
@@ -37,11 +35,7 @@ export default class AuthController {
   };
 
   logoutHandler = async (req: Request, res: Response): Promise<void> => {
-    res.clearCookie("accessToken", {
-      httpOnly: true,
-      secure: env.NODE_ENV === "production",
-      sameSite: "lax",
-    });
+    clearAuthCookies(res);
 
     res.status(200).json({
       success: true,

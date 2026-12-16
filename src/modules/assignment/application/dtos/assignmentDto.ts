@@ -1,3 +1,5 @@
+import { UploadFile } from "../../../../shared/application/interfaces/IStorageProvider.js";
+
 export type AssignmentStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
 export type AssignmentSubmissionStatus =
@@ -63,6 +65,7 @@ export interface AssignmentDetailDTO {
   updatedAt: Date;
   teachingAssignment: {
     id: string;
+    schoolId: string;
     teacherId: string;
     subject: {
       id: string;
@@ -84,6 +87,21 @@ export interface AssignmentDetailDTO {
   };
 }
 
+export interface AssignmentAttachmentInputDTO {
+  fileName: string;
+  fileKey: string;
+  mimeType: string;
+  fileSize: number;
+  sequence: number;
+}
+
+export interface AssignmentAttachmentAccessDTO {
+  fileKey: string;
+  assignmentStatus: AssignmentStatus;
+  teacherId: string;
+  classroomId: string;
+}
+
 export interface CreateAssignmentDTO {
   teacherId: string;
   teachingAssignmentId: string;
@@ -92,6 +110,7 @@ export interface CreateAssignmentDTO {
   dueAt?: Date | null;
   allowLateSubmissions?: boolean;
   status?: "DRAFT" | "PUBLISHED";
+  attachments?: UploadFile[];
 }
 
 export interface CreateAssignmentRepoDTO {
@@ -103,6 +122,7 @@ export interface CreateAssignmentRepoDTO {
   allowLateSubmissions: boolean;
   status: "DRAFT" | "PUBLISHED";
   publishedAt: Date | null;
+  attachments?: AssignmentAttachmentInputDTO[];
 }
 
 export interface EditAssignmentDTO {
@@ -111,6 +131,8 @@ export interface EditAssignmentDTO {
   dueAt?: Date | null;
   allowLateSubmissions?: boolean;
   status?: AssignmentStatus;
+  attachments?: UploadFile[];
+  attachmentsToRemove?: string[];
 }
 
 export interface EditAssignmentRepoDTO {
@@ -120,6 +142,8 @@ export interface EditAssignmentRepoDTO {
   allowLateSubmissions?: boolean;
   status?: AssignmentStatus;
   publishedAt?: Date | null;
+  attachments?: AssignmentAttachmentInputDTO[];
+  attachmentsToRemove?: string[];
 }
 
 export interface StudentAssignmentListItemDTO {
@@ -202,4 +226,88 @@ export interface StudentAnalyticsStatsDTO {
     overdue: number;
   };
   averageMarks: number | null;
+}
+
+export interface SubmissionEvaluationDTO {
+  id: string;
+  marksObtained: number;
+  feedback: string | null;
+  evaluatedBy: string;
+  evaluatedAt: Date;
+  publishedAt: Date | null;
+}
+
+export interface SubmissionItemDTO {
+  id: string;
+  assignmentId: string;
+  studentId: string;
+  status: AssignmentSubmissionStatus;
+  submittedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  student: {
+    id: string;
+    name: string;
+    email: string | null;
+    admissionNumber: string | null;
+    profilePicUrl: string | null;
+  };
+  attachments: AssignmentAttachmentDTO[];
+  evaluation: SubmissionEvaluationDTO | null;
+}
+
+export interface AssignmentSubmissionContextDTO {
+  id: string;
+  status: AssignmentStatus;
+  dueAt: Date | null;
+  allowLateSubmissions: boolean;
+  schoolId: string;
+  classroomId: string;
+  existingSubmission: {
+    id: string;
+    status: AssignmentSubmissionStatus;
+    attachments: AssignmentAttachmentDTO[];
+  } | null;
+}
+
+export interface SubmitAssignmentDTO {
+  assignmentId: string;
+  studentId: string;
+  attachments: UploadFile[];
+  attachmentsToRemove?: string[];
+}
+
+export interface SubmitAssignmentRepoDTO {
+  assignmentId: string;
+  studentId: string;
+  attachments: AssignmentAttachmentInputDTO[];
+  attachmentsToRemove?: string[];
+}
+
+export interface SubmissionAttachmentAccessDTO {
+  fileKey: string;
+  teacherId: string;
+  studentId: string;
+}
+
+export interface SubmissionEvaluationTargetDTO {
+  id: string;
+  status: AssignmentSubmissionStatus;
+  teacherId: string;
+}
+
+export interface EvaluateSubmissionDTO {
+  submissionId: string;
+  teacherId: string;
+  marksObtained: number;
+  feedback?: string | null;
+  publish?: boolean;
+}
+
+export interface EvaluateSubmissionRepoDTO {
+  submissionId: string;
+  evaluatedBy: string;
+  marksObtained: number;
+  feedback: string | null;
+  publishedAt: Date | null;
 }

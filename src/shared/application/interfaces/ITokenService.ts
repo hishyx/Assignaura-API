@@ -1,7 +1,12 @@
-import { TokenPayloadDTO } from "../dtos/tokenDto.js";
+import {
+  RefreshTokenPayloadDTO,
+  TokenPayloadDTO,
+} from "../dtos/tokenDto.js";
 
 export interface ITokenServices {
-  generate(payload: TokenPayloadDTO): Promise<string>;
-  verify(token: string): Promise<TokenPayloadDTO | null>;
+  generateAccessToken(payload: TokenPayloadDTO): Promise<string>;
+  verifyAccessToken(token: string): Promise<TokenPayloadDTO | null>;
+  generateRefreshToken(payload: RefreshTokenPayloadDTO): Promise<string>;
+  verifyRefreshToken(token: string): Promise<RefreshTokenPayloadDTO | null>;
 }
 

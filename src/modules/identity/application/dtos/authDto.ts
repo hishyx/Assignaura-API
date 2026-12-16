@@ -20,5 +20,6 @@ export interface AuthResultDTO {
     name: string;
     role: string;
   };
-  token: string;
+  accessToken: string;
+  refreshToken: string;
 }

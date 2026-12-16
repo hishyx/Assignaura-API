@@ -5,6 +5,12 @@ export const getAssignmentsQuerySchema = z.object({
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
 });
 
+const attachmentFileSchema = z.object({
+  buffer: z.instanceof(Buffer),
+  fileName: z.string(),
+  mimeType: z.string(),
+});
+
 export const createAssignmentSchema = z
   .object({
     teachingAssignmentId: z.uuid(),
@@ -13,6 +19,7 @@ export const createAssignmentSchema = z
     dueAt: z.coerce.date().nullable().optional(),
     allowLateSubmissions: z.boolean().optional(),
     status: z.enum(["DRAFT", "PUBLISHED"]).optional(),
+    attachments: z.array(attachmentFileSchema).optional(),
   })
   .refine(
     (data) => data.status !== "PUBLISHED" || Boolean(data.dueAt),
@@ -29,7 +36,28 @@ export const editAssignmentSchema = z
     dueAt: z.coerce.date().nullable().optional(),
     allowLateSubmissions: z.boolean().optional(),
     status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
+    attachments: z.array(attachmentFileSchema).optional(),
+    attachmentsToRemove: z.array(z.uuid()).optional(),
   })
-  .refine((data) => Object.values(data).some((value) => value !== undefined), {
-    message: "At least one field must be provided to update",
-  });
+  .refine(
+    (data) =>
+      Object.entries(data).some(([key, value]) =>
+        key === "attachments"
+          ? Array.isArray(value) && value.length > 0
+          : value !== undefined,
+      ),
+    {
+      message: "At least one field or attachment must be provided to update",
+    },
+  );
+
+export const submitAssignmentSchema = z.object({
+  attachments: z.array(attachmentFileSchema),
+  attachmentsToRemove: z.array(z.uuid()).optional(),
+});
+
+export const evaluateSubmissionSchema = z.object({
+  marksObtained: z.number().min(0),
+  feedback: z.string().trim().nullable().optional(),
+  publish: z.boolean().optional(),
+});

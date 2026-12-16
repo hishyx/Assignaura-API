@@ -12,10 +12,15 @@ import { AnalyticsController } from "../modules/analytics/presentation/controlle
 import analyticsRoutesFactory from "../modules/analytics/presentation/routes/analyticsRoutes.js";
 import CreateAssignment from "../modules/assignment/application/use-cases/CreateAssignment.js";
 import EditAssignment from "../modules/assignment/application/use-cases/EditAssignment.js";
+import EvaluateSubmission from "../modules/assignment/application/use-cases/EvaluateSubmission.js";
+import GetAssignmentAttachmentUrl from "../modules/assignment/application/use-cases/GetAssignmentAttachmentUrl.js";
 import GetAssignmentById from "../modules/assignment/application/use-cases/GetAssignmentById.js";
 import GetAssignments from "../modules/assignment/application/use-cases/GetAssignments.js";
+import GetAssignmentSubmissions from "../modules/assignment/application/use-cases/GetAssignmentSubmissions.js";
 import GetStudentAssignmentById from "../modules/assignment/application/use-cases/GetStudentAssignmentById.js";
 import GetStudentAssignments from "../modules/assignment/application/use-cases/GetStudentAssignments.js";
+import GetSubmissionAttachmentUrl from "../modules/assignment/application/use-cases/GetSubmissionAttachmentUrl.js";
+import SubmitAssignment from "../modules/assignment/application/use-cases/SubmitAssignment.js";
 import AssignmentRepository from "../modules/assignment/infrastructure/repositories/AssignmentRepository.js";
 import AssignmentController from "../modules/assignment/presentation/controllers/AssignmentController.js";
 import assignmentRoutesFactory from "../modules/assignment/presentation/routes/assignmentRoutes.js";
@@ -27,13 +32,18 @@ import GetClassrooms from "../modules/classroom/application/use-cases/GetClassro
 import ClassroomRepository from "../modules/classroom/infrastructure/repositories/ClassroomRepository.js";
 import ClassroomController from "../modules/classroom/presentation/controllers/ClassroomController.js";
 import classroomRoutesFactory from "../modules/classroom/presentation/routes/classroomRoutes.js";
+import AddToAccountCenter from "../modules/identity/application/use-cases/AddToAccountCenter.js";
 import CreateUser from "../modules/identity/application/use-cases/CreateUser.js";
 import DeleteUser from "../modules/identity/application/use-cases/DeleteUser.js";
 import EditUser from "../modules/identity/application/use-cases/EditUser.js";
+import GetAccountCenter from "../modules/identity/application/use-cases/GetAccountCenter.js";
 import GetMe from "../modules/identity/application/use-cases/GetMe.js";
 import GetUserById from "../modules/identity/application/use-cases/GetUserById.js";
 import GetUsers from "../modules/identity/application/use-cases/GetUsers.js";
 import LoginUser from "../modules/identity/application/use-cases/LoginUser.js";
+import RemoveFromAccountCenter from "../modules/identity/application/use-cases/RemoveFromAccountCenter.js";
+import SwitchAccount from "../modules/identity/application/use-cases/SwitchAccount.js";
+import UpdateAccountCenterPrivacy from "../modules/identity/application/use-cases/UpdateAccountCenterPrivacy.js";
 import SendOtp from "../modules/identity/application/use-cases/SendOtp.js";
 import VerifyOtp from "../modules/identity/application/use-cases/VerifyOtp.js";
 import UserRepository from "../modules/identity/infrastructure/repositories/UserRepository.js";
@@ -66,10 +76,26 @@ import GetTeachingAssignments from "../modules/teaching-assignment/application/u
 import TeachingAssignmentRepository from "../modules/teaching-assignment/infrastructure/repositories/TeachingAssignmentRepository.js";
 import TeachingAssignmentController from "../modules/teaching-assignment/presentation/controllers/TeachingAssignmentController.js";
 import teachingAssignmentRoutesFactory from "../modules/teaching-assignment/presentation/routes/teachingAssignmentRoutes.js";
+import CreateTimeTableEntry from "../modules/timetable/application/use-cases/CreateTimeTableEntry.js";
+import CreateTimeTableTemplate from "../modules/timetable/application/use-cases/CreateTimeTableTemplate.js";
+import DeleteTimeTableTemplate from "../modules/timetable/application/use-cases/DeleteTimeTableTemplate.js";
+import EditTimeTableTemplate from "../modules/timetable/application/use-cases/EditTimeTableTemplate.js";
+import GetClassroomTimeTableEntries from "../modules/timetable/application/use-cases/GetClassroomTimeTableEntries.js";
+import GetMyTimeTable from "../modules/timetable/application/use-cases/GetMyTimeTable.js";
+import GetTimeTableTemplateById from "../modules/timetable/application/use-cases/GetTimeTableTemplateById.js";
+import GetTimeTableTemplates from "../modules/timetable/application/use-cases/GetTimeTableTemplates.js";
+import TimetableRepository from "../modules/timetable/infrastructure/repositories/TimetableRepository.js";
+import TimetableController from "../modules/timetable/presentation/controllers/TimetableController.js";
+import timetableRoutesFactory from "../modules/timetable/presentation/routes/timetableRoutes.js";
+import { IStorageProvider } from "../shared/application/interfaces/IStorageProvider.js";
 import BcryptServices from "../shared/infrastructure/services/bcrypt.js";
 import ImageUploadService from "../shared/infrastructure/services/cloudinaryUploader.js";
+import FilebaseStorageService from "../shared/infrastructure/services/filebaseStorageService.js";
 import { AuthMiddlewares } from "../shared/presentation/middlewares/authMiddleware.js";
-import { fileUploadFactory } from "../shared/presentation/middlewares/fileUpload.js";
+import {
+  ALLOWED_ATTACHMENT_MIME_TYPES,
+  fileUploadFactory,
+} from "../shared/presentation/middlewares/fileUpload.js";
 
 const userRepository = new UserRepository();
 const schoolRepo = new SchoolRepository();
@@ -78,9 +104,11 @@ const subjectRepository = new SubjectRepository();
 const teachingAssignmentRepository = new TeachingAssignmentRepository();
 const academicYearRepository = new AcademicYearRepository();
 const assignmentRepository = new AssignmentRepository();
+const timetableRepository = new TimetableRepository();
 const bcryptHashingService = new BcryptServices();
 const jwtServices = new JWTTokenServices();
 const imageUploaderService = new ImageUploadService();
+export const storageService: IStorageProvider = new FilebaseStorageService();
 
 export const authMiddleware = new AuthMiddlewares(jwtServices, userRepository);
 
@@ -88,6 +116,13 @@ const imageUploaderMiddleware = fileUploadFactory(
   ["image/jpeg", "image/png", "image/webp"],
   "Only JPEG, PNG and WEBP images are allowed",
   2,
+);
+
+const attachmentUploaderMiddleware = fileUploadFactory(
+  ALLOWED_ATTACHMENT_MIME_TYPES,
+  "Only JPEG, PNG, WEBP, PDF, and audio files are allowed",
+  5,
+  10 * 1024 * 1024,
 );
 
 const loginUser = new LoginUser(
@@ -109,6 +144,16 @@ const editUser = new EditUser(
   imageUploaderService,
 );
 const deleteUser = new DeleteUser(userRepository);
+const getAccountCenter = new GetAccountCenter(userRepository);
+const addToAccountCenter = new AddToAccountCenter(
+  userRepository,
+  bcryptHashingService,
+);
+const switchAccount = new SwitchAccount(userRepository, jwtServices);
+const removeFromAccountCenter = new RemoveFromAccountCenter(userRepository);
+const updateAccountCenterPrivacy = new UpdateAccountCenterPrivacy(
+  userRepository,
+);
 const sendOtp = new SendOtp();
 const verifyOtp = new VerifyOtp();
 const getPlatformAnalytics = new GetPlatformAnalytics(
@@ -149,12 +194,31 @@ const createAcademicYear = new CreateAcademicYear(academicYearRepository);
 const editAcademicYear = new EditAcademicYear(academicYearRepository);
 const getAssignments = new GetAssignments(assignmentRepository);
 const getAssignmentById = new GetAssignmentById(assignmentRepository);
-const createAssignment = new CreateAssignment(assignmentRepository);
-const editAssignment = new EditAssignment(assignmentRepository);
+const createAssignment = new CreateAssignment(
+  assignmentRepository,
+  storageService,
+);
+const editAssignment = new EditAssignment(assignmentRepository, storageService);
 const getStudentAssignments = new GetStudentAssignments(assignmentRepository);
 const getStudentAssignmentById = new GetStudentAssignmentById(
   assignmentRepository,
 );
+const getAssignmentAttachmentUrl = new GetAssignmentAttachmentUrl(
+  assignmentRepository,
+  storageService,
+);
+const submitAssignment = new SubmitAssignment(
+  assignmentRepository,
+  storageService,
+);
+const getAssignmentSubmissions = new GetAssignmentSubmissions(
+  assignmentRepository,
+);
+const getSubmissionAttachmentUrl = new GetSubmissionAttachmentUrl(
+  assignmentRepository,
+  storageService,
+);
+const evaluateSubmission = new EvaluateSubmission(assignmentRepository);
 const createSchool = new CreateSchool(
   schoolRepo,
   userRepository,
@@ -181,6 +245,11 @@ const userController = new UserController(
   createUser,
   editUser,
   deleteUser,
+  getAccountCenter,
+  addToAccountCenter,
+  switchAccount,
+  removeFromAccountCenter,
+  updateAccountCenterPrivacy,
 );
 const schoolController = new SchoolController(
   createSchool,
@@ -228,6 +297,33 @@ const assignmentController = new AssignmentController(
   editAssignment,
   getStudentAssignments,
   getStudentAssignmentById,
+  getAssignmentAttachmentUrl,
+  submitAssignment,
+  getAssignmentSubmissions,
+  getSubmissionAttachmentUrl,
+  evaluateSubmission,
+);
+const getTimeTableTemplates = new GetTimeTableTemplates(timetableRepository);
+const getTimeTableTemplateById = new GetTimeTableTemplateById(
+  timetableRepository,
+);
+const createTimeTableTemplate = new CreateTimeTableTemplate(timetableRepository);
+const editTimeTableTemplate = new EditTimeTableTemplate(timetableRepository);
+const deleteTimeTableTemplate = new DeleteTimeTableTemplate(timetableRepository);
+const getClassroomTimeTableEntries = new GetClassroomTimeTableEntries(
+  timetableRepository,
+);
+const getMyTimeTable = new GetMyTimeTable(timetableRepository);
+const createTimeTableEntry = new CreateTimeTableEntry(timetableRepository);
+const timetableController = new TimetableController(
+  getTimeTableTemplates,
+  getTimeTableTemplateById,
+  createTimeTableTemplate,
+  editTimeTableTemplate,
+  deleteTimeTableTemplate,
+  getClassroomTimeTableEntries,
+  getMyTimeTable,
+  createTimeTableEntry,
 );
 
 export const authRoutes = authRoutesFactory(authController);
@@ -263,5 +359,10 @@ export const academicYearRoutes = academicYearRoutesFactory(
 );
 export const assignmentRoutes = assignmentRoutesFactory(
   assignmentController,
+  authMiddleware,
+  attachmentUploaderMiddleware,
+);
+export const timetableRoutes = timetableRoutesFactory(
+  timetableController,
   authMiddleware,
 );

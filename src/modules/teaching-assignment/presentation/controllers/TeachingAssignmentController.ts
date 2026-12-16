@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
 import AppError from "../../../../shared/application/AppError.js";
-import UserRoles from "../../../../shared/domain/enums/UserRoles.js";
 import { parseValidUUID } from "../../../../shared/presentation/utils/requestParsers.js";
 import CreateTeachingAssignment from "../../application/use-cases/CreateTeachingAssignment.js";
 import DeleteTeachingAssignment from "../../application/use-cases/DeleteTeachingAssignment.js";
@@ -31,15 +30,18 @@ export default class TeachingAssignmentController {
     const { teacherId, subjectId, classroomId } =
       getTeachingAssignmentsQuerySchema.parse(req.query);
 
-    const resolvedTeacherId =
-      req.user.role === UserRoles.TEACHER ? req.user.id : teacherId;
-
-    const result = await this.getTeachingAssignmentsUseCase.execute({
-      schoolId: req.user.schoolId,
-      teacherId: resolvedTeacherId,
-      subjectId,
-      classroomId,
-    });
+    const result = await this.getTeachingAssignmentsUseCase.execute(
+      {
+        teacherId,
+        subjectId,
+        classroomId,
+      },
+      {
+        userId: req.user.id,
+        role: req.user.role,
+        schoolId: req.user.schoolId,
+      },
+    );
 
     res.status(200).json({ success: true, data: result });
   };

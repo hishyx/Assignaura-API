@@ -7,6 +7,10 @@ export interface TokenPayloadDTO {
   role: UserRoles;
 }
 
+export interface RefreshTokenPayloadDTO {
+  id: string;
+}
+
 export interface AuthContextDTO {
   id: string;
   name: string;

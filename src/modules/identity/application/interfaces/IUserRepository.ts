@@ -1,6 +1,7 @@
 import { AuthContextDTO } from "../../../../shared/application/dtos/tokenDto.js";
 import { LoginUserResultRecordDTO } from "../dtos/authDto.js";
 import {
+  AccountCenterDTO,
   BaseUserRecord,
   CreateUserRepoDTO,
   EditUserRepoDTO,
@@ -36,4 +37,22 @@ export interface IUserRepository {
     schoolCode: string,
   ): Promise<LoginUserResultRecordDTO | null>;
   getAuthContextById(id: string): Promise<AuthContextDTO | null>;
+  getAccountCenter(currentUserId: string): Promise<AccountCenterDTO>;
+  isUserInAccountCenter(
+    currentUserId: string,
+    targetUserId: string,
+  ): Promise<boolean>;
+  addAccountToCenter(
+    currentUserId: string,
+    targetUserId: string,
+    isPrivate?: boolean,
+  ): Promise<AccountCenterDTO>;
+  updateAccountCenterPrivacy(
+    currentUserId: string,
+    isPrivate: boolean,
+  ): Promise<void>;
+  removeAccountFromCenter(
+    currentUserId: string,
+    targetUserId: string,
+  ): Promise<AccountCenterDTO>;
 }

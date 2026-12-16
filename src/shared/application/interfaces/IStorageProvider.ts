@@ -13,7 +13,7 @@ export interface StoredFile {
   fileSize: number;
 }
 
-export interface StorageProvider {
+export interface IStorageProvider {
   upload(file: UploadFile): Promise<StoredFile>;
   delete(key: string): Promise<void>;
   getSignedUrl(key: string): Promise<string>;

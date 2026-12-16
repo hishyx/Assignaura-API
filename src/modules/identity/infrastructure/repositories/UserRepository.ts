@@ -4,6 +4,8 @@ import UserRoles from "../../../../shared/domain/enums/UserRoles.js";
 import prisma from "../../../../shared/infrastructure/database/postgresConfig.js";
 import { LoginUserResultRecordDTO } from "../../application/dtos/authDto.js";
 import {
+  AccountCenterDTO,
+  AccountCenterMemberDTO,
   BaseUserRecord,
   CreateUserRepoDTO,
   EditUserRepoDTO,
@@ -26,6 +28,18 @@ const USER_LIST_SELECT = {
   profilePicUrl: true,
   isActive: true,
 } as const;
+
+const accountCenterAccessWhere = (currentUserId: string) => ({
+  OR: [
+    { ownerId: currentUserId },
+    {
+      AND: [
+        { isPrivate: false },
+        { accounts: { some: { userId: currentUserId } } },
+      ],
+    },
+  ],
+});
 
 export default class UserRepository implements IUserRepository {
   emailExists = async (email: string): Promise<boolean> => {
@@ -514,5 +528,267 @@ export default class UserRepository implements IUserRepository {
       ...user,
       role: user.role as UserRoles,
     };
+  };
+
+  private static readonly ACCOUNT_CENTER_SELECT = {
+    id: true,
+    ownerId: true,
+    isPrivate: true,
+    accounts: {
+      orderBy: { createdAt: "asc" as const },
+      select: {
+        id: true,
+        userId: true,
+        user: {
+          select: {
+            name: true,
+            email: true,
+            admissionNumber: true,
+            role: true,
+            schoolId: true,
+            profilePicUrl: true,
+            school: {
+              select: {
+                id: true,
+                name: true,
+                schoolCode: true,
+                logoUrl: true,
+              },
+            },
+          },
+        },
+      },
+    },
+  } as const;
+
+  private toAccountCenterMemberDTO = (
+    item: {
+      id: string;
+      userId: string;
+      user: {
+        name: string;
+        email: string | null;
+        admissionNumber: string | null;
+        role: string;
+        schoolId: string | null;
+        profilePicUrl: string | null;
+        school: {
+          id: string;
+          name: string;
+          schoolCode: string;
+          logoUrl: string | null;
+        } | null;
+      };
+    },
+    isShared: boolean,
+  ): AccountCenterMemberDTO => ({
+    id: item.id,
+    userId: item.userId,
+    name: item.user.name,
+    email: item.user.email,
+    admissionNumber: item.user.admissionNumber,
+    role: item.user.role as UserRoles,
+    schoolId: item.user.schoolId,
+    profilePicUrl: item.user.profilePicUrl,
+    isShared,
+    school: item.user.school,
+  });
+
+  private toAccountCenterDTO = (
+    center: {
+      id: string;
+      ownerId: string;
+      isPrivate: boolean;
+      accounts: Parameters<UserRepository["toAccountCenterMemberDTO"]>[0][];
+    },
+    currentUserId: string,
+  ): AccountCenterDTO => ({
+    id: center.id,
+    ownerId: center.ownerId,
+    isPrivate: center.isPrivate,
+    accounts: center.accounts.map((item) =>
+      this.toAccountCenterMemberDTO(item, center.ownerId !== currentUserId),
+    ),
+  });
+
+  getAccountCenter = async (
+    currentUserId: string,
+  ): Promise<AccountCenterDTO> => {
+    const centers = await prisma.accountCenter.findMany({
+      where: accountCenterAccessWhere(currentUserId),
+      select: UserRepository.ACCOUNT_CENTER_SELECT,
+      orderBy: { createdAt: "asc" },
+    });
+
+    const ownedCenter = centers.find((c) => c.ownerId === currentUserId);
+    const orderedCenters = ownedCenter
+      ? [ownedCenter, ...centers.filter((c) => c.id !== ownedCenter.id)]
+      : centers;
+
+    const seenUserIds = new Set<string>();
+    const accounts: AccountCenterMemberDTO[] = [];
+
+    for (const center of orderedCenters) {
+      const isShared = center.ownerId !== currentUserId;
+      for (const item of center.accounts) {
+        if (!seenUserIds.has(item.userId)) {
+          seenUserIds.add(item.userId);
+          accounts.push(this.toAccountCenterMemberDTO(item, isShared));
+        }
+      }
+    }
+
+    return {
+      id: ownedCenter?.id ?? null,
+      ownerId: ownedCenter?.ownerId ?? currentUserId,
+      isPrivate: ownedCenter?.isPrivate ?? false,
+      accounts,
+    };
+  };
+
+  isUserInAccountCenter = async (
+    currentUserId: string,
+    targetUserId: string,
+  ): Promise<boolean> => {
+    console.log(
+      `current user id  = ${currentUserId} and target is ${targetUserId}`,
+    );
+
+    const center = await prisma.accountCenter.findFirst({
+      where: {
+        ...accountCenterAccessWhere(currentUserId),
+        accounts: {
+          some: { userId: targetUserId },
+        },
+      },
+      select: { id: true },
+    });
+
+    return Boolean(center);
+  };
+
+  addAccountToCenter = async (
+    currentUserId: string,
+    targetUserId: string,
+    isPrivate?: boolean,
+  ): Promise<AccountCenterDTO> => {
+    const center = await prisma.$transaction(async (tx) => {
+      let existingCenter = await tx.accountCenter.findFirst({
+        where: accountCenterAccessWhere(currentUserId),
+        select: { id: true, ownerId: true },
+      });
+
+      if (!existingCenter) {
+        existingCenter = await tx.accountCenter.create({
+          data: {
+            ownerId: currentUserId,
+            isPrivate: isPrivate ?? false,
+            accounts: {
+              createMany: {
+                data: [{ userId: currentUserId }, { userId: targetUserId }],
+              },
+            },
+          },
+          select: { id: true, ownerId: true },
+        });
+      } else {
+        const alreadyLinked = await tx.accountCenterAccount.findUnique({
+          where: {
+            accountCenterId_userId: {
+              accountCenterId: existingCenter.id,
+              userId: targetUserId,
+            },
+          },
+          select: { id: true },
+        });
+
+        if (alreadyLinked) {
+          throw new AppError("Account already linked to account center", 409);
+        }
+
+        if (
+          isPrivate !== undefined &&
+          existingCenter.ownerId === currentUserId
+        ) {
+          await tx.accountCenter.update({
+            where: { id: existingCenter.id },
+            data: { isPrivate },
+          });
+        }
+
+        await tx.accountCenterAccount.createMany({
+          data: [{ userId: currentUserId }, { userId: targetUserId }].map(
+            (item) => ({
+              accountCenterId: existingCenter!.id,
+              userId: item.userId,
+            }),
+          ),
+          skipDuplicates: true,
+        });
+      }
+
+      return tx.accountCenter.findUniqueOrThrow({
+        where: { id: existingCenter.id },
+        select: UserRepository.ACCOUNT_CENTER_SELECT,
+      });
+    });
+
+    return this.toAccountCenterDTO(center, currentUserId);
+  };
+
+  updateAccountCenterPrivacy = async (
+    currentUserId: string,
+    isPrivate: boolean,
+  ): Promise<void> => {
+    await prisma.accountCenter.upsert({
+      where: { ownerId: currentUserId },
+      update: { isPrivate },
+      create: {
+        ownerId: currentUserId,
+        isPrivate,
+        accounts: {
+          create: { userId: currentUserId },
+        },
+      },
+      select: { id: true },
+    });
+  };
+
+  removeAccountFromCenter = async (
+    currentUserId: string,
+    targetUserId: string,
+  ): Promise<AccountCenterDTO> => {
+    const center = await prisma.$transaction(async (tx) => {
+      const existingCenter = await tx.accountCenter.findFirst({
+        where: accountCenterAccessWhere(currentUserId),
+        select: { id: true, ownerId: true },
+      });
+
+      if (!existingCenter) {
+        throw new AppError("Account center not found", 404);
+      }
+
+      if (targetUserId === existingCenter.ownerId) {
+        throw new AppError("Cannot remove account center owner", 403);
+      }
+
+      const deleted = await tx.accountCenterAccount.deleteMany({
+        where: {
+          accountCenterId: existingCenter.id,
+          userId: targetUserId,
+        },
+      });
+
+      if (deleted.count === 0) {
+        throw new AppError("Target account is not in your account center", 404);
+      }
+
+      return tx.accountCenter.findUniqueOrThrow({
+        where: { id: existingCenter.id },
+        select: UserRepository.ACCOUNT_CENTER_SELECT,
+      });
+    });
+
+    return this.toAccountCenterDTO(center, currentUserId);
   };
 }

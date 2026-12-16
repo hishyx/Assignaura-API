@@ -40,6 +40,29 @@ enum AssignmentSubmissionStatus {
   EVALUATED
 }
 
+enum TimeTableSlotType {
+  PERIOD
+  BREAK
+  LUNCH
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
 //Models
 
 model User {
@@ -64,6 +87,10 @@ model User {
   assignmentsCreated    Assignment[]           @relation("AssignmentCreator")
   assignmentSubmissions AssignmentSubmission[] @relation("AssignmentStudent")
   assignmentEvaluations AssignmentEvaluation[] @relation("AssignmentEvaluator")
+  ownedAccountCenter    AccountCenter?         @relation("AccountCenterOwner")
+  accountCenterAccounts AccountCenterAccount[] @relation("AccountCenterMember")
+  attendanceMarked      AttendanceSession[]    @relation("AttendanceMarker")
+  attendanceRecords     AttendanceRecord[]     @relation("AttendanceStudent")
 
   @@unique([schoolId, admissionNumber])
 }
@@ -86,6 +113,7 @@ model School {
   subjects            Subject[]
   studentEnrollments  StudentEnrollment[]
   teachingAssignments TeachingAssignment[]
+  timeTableTemplate   TimeTableTemplate?
 }
 
 model AcademicYear {
@@ -119,6 +147,8 @@ model ClassRoom {
   classTeacher        User?                @relation(fields: [classTeacherId], references: [id])
   studentEnrollments  StudentEnrollment[]
   teachingAssignments TeachingAssignment[]
+  timeTable           TimeTable?
+  attendanceSessions  AttendanceSession[]
 }
 
 model TeachingAssignment {
@@ -133,8 +163,9 @@ model TeachingAssignment {
   school    School    @relation(fields: [schoolId], references: [id])
   teacher   User      @relation(fields: [teacherId], references: [id])
   subject   Subject   @relation(fields: [subjectId], references: [id])
-  classroom   ClassRoom    @relation(fields: [classroomId], references: [id])
-  assignments Assignment[]
+  classroom        ClassRoom        @relation(fields: [classroomId], references: [id])
+  assignments      Assignment[]
+  timeTableEntries TimeTableEntry[]
 }
 
 model Subject {
@@ -252,4 +283,110 @@ model SchoolRequest {
   email     String   @unique
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
+}
+
+model TimeTableTemplate {
+  id        String      @id @default(uuid())
+  name      String
+  schoolId  String      @unique
+  offDays   DayOfWeek[] @default([SUNDAY])
+  createdAt DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(6)
+
+  school     School          @relation(fields: [schoolId], references: [id])
+  slots      TimeTableSlot[]
+  timeTables TimeTable[]
+}
+
+model TimeTableSlot {
+  id         String            @id @default(uuid())
+  name       String
+  startTime  DateTime          @db.Time
+  endTime    DateTime          @db.Time
+  templateId String
+  sequence   Int
+  type       TimeTableSlotType
+
+  template TimeTableTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  entries  TimeTableEntry[]
+}
+
+model TimeTable {
+  id               String   @id @default(uuid())
+  classRoomId      String   @unique
+  sourceTemplateId String?
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(6)
+
+  classRoom      ClassRoom          @relation(fields: [classRoomId], references: [id])
+  sourceTemplate TimeTableTemplate? @relation(fields: [sourceTemplateId], references: [id])
+  entries        TimeTableEntry[]
+}
+
+model TimeTableEntry {
+  id                   String    @id @default(uuid())
+  timetableId          String
+  dayOfTheWeek         DayOfWeek
+  timeSlotId           String
+  teachingAssignmentId String?
+
+  timetable          TimeTable           @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  timeSlot           TimeTableSlot       @relation(fields: [timeSlotId], references: [id], onDelete: Cascade)
+  teachingAssignment TeachingAssignment? @relation(fields: [teachingAssignmentId], references: [id])
+
+  @@unique([timetableId, dayOfTheWeek, timeSlotId])
+}
+
+model AccountCenter {
+  id        String   @id @default(uuid())
+  ownerId   String   @unique
+  isPrivate Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  owner    User                   @relation("AccountCenterOwner", fields: [ownerId], references: [id])
+  accounts AccountCenterAccount[]
+}
+
+model AccountCenterAccount {
+  id              String   @id @default(uuid())
+  accountCenterId String
+  userId          String
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+
+  accountCenter AccountCenter @relation(fields: [accountCenterId], references: [id], onDelete: Cascade)
+  user          User          @relation("AccountCenterMember", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([accountCenterId, userId])
+}
+
+model AttendanceSession {
+  id          String   @id @default(uuid())
+  classroomId String
+  date        DateTime @db.Date
+  markedBy    String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  classroom ClassRoom          @relation(fields: [classroomId], references: [id])
+  marker    User               @relation("AttendanceMarker", fields: [markedBy], references: [id])
+  records   AttendanceRecord[]
+
+  @@unique([classroomId, date])
+}
+
+model AttendanceRecord {
+  id        String           @id @default(uuid())
+  sessionId String
+  studentId String
+  status    AttendanceStatus
+  remarks   String?          @db.Text
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(6)
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student User              @relation("AttendanceStudent", fields: [studentId], references: [id])
+
+  @@unique([sessionId, studentId])
 }

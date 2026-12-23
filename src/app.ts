@@ -6,8 +6,11 @@ import {
   academicYearRoutes,
   analyticsRoutes,
   assignmentRoutes,
+  attendanceRoutes,
   authRoutes,
   classroomRoutes,
+  galleryRoutes,
+  portionRoutes,
   schoolRoutes,
   subjectRoutes,
   teachingAssignmentRoutes,
@@ -40,6 +43,9 @@ app.use("/api/teaching-assignment/", teachingAssignmentRoutes);
 app.use("/api/academic-year/", academicYearRoutes);
 app.use("/api/assignment/", assignmentRoutes);
 app.use("/api/timetable/", timetableRoutes);
+app.use("/api/attendance/", attendanceRoutes);
+app.use("/api/gallery/", galleryRoutes);
+app.use("/api/portion/", portionRoutes);
 app.use("/api/analytics/", analyticsRoutes);
 
 // Global Error Handler

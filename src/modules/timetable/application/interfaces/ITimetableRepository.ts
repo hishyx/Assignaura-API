@@ -36,6 +36,7 @@ export interface TeachingAssignmentScopeDTO {
 
 export interface ITimetableRepository {
   templateExists(schoolId: string): Promise<boolean>;
+  getSchoolOffDays(schoolId: string): Promise<DayOfWeek[]>;
   getTemplates(schoolId: string): Promise<TimeTableTemplateDTO[]>;
   getTemplateById(id: string): Promise<TimeTableTemplateDTO | null>;
   createTemplate(

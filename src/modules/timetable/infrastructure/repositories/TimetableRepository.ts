@@ -177,6 +177,15 @@ export default class TimetableRepository implements ITimetableRepository {
     return templates.map(toTemplateDTO);
   };
 
+  getSchoolOffDays = async (schoolId: string): Promise<DayOfWeek[]> => {
+    const template = await prisma.timeTableTemplate.findUnique({
+      where: { schoolId },
+      select: { offDays: true },
+    });
+
+    return (template?.offDays as DayOfWeek[] | undefined) ?? ["SUNDAY"];
+  };
+
   getTemplateById = async (
     id: string,
   ): Promise<TimeTableTemplateDTO | null> => {

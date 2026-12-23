@@ -21,6 +21,12 @@ import GetStudentAssignmentById from "../modules/assignment/application/use-case
 import GetStudentAssignments from "../modules/assignment/application/use-cases/GetStudentAssignments.js";
 import GetSubmissionAttachmentUrl from "../modules/assignment/application/use-cases/GetSubmissionAttachmentUrl.js";
 import SubmitAssignment from "../modules/assignment/application/use-cases/SubmitAssignment.js";
+import GetClassroomAttendance from "../modules/attendance/application/use-cases/GetClassroomAttendance.js";
+import GetStudentAttendance from "../modules/attendance/application/use-cases/GetStudentAttendance.js";
+import MarkAttendance from "../modules/attendance/application/use-cases/MarkAttendance.js";
+import AttendanceRepository from "../modules/attendance/infrastructure/repositories/AttendanceRepository.js";
+import AttendanceController from "../modules/attendance/presentation/controllers/AttendanceController.js";
+import attendanceRoutesFactory from "../modules/attendance/presentation/routes/attendanceRoutes.js";
 import AssignmentRepository from "../modules/assignment/infrastructure/repositories/AssignmentRepository.js";
 import AssignmentController from "../modules/assignment/presentation/controllers/AssignmentController.js";
 import assignmentRoutesFactory from "../modules/assignment/presentation/routes/assignmentRoutes.js";
@@ -32,6 +38,20 @@ import GetClassrooms from "../modules/classroom/application/use-cases/GetClassro
 import ClassroomRepository from "../modules/classroom/infrastructure/repositories/ClassroomRepository.js";
 import ClassroomController from "../modules/classroom/presentation/controllers/ClassroomController.js";
 import classroomRoutesFactory from "../modules/classroom/presentation/routes/classroomRoutes.js";
+import CreatePortion from "../modules/portion/application/use-cases/CreatePortion.js";
+import EditPortion from "../modules/portion/application/use-cases/EditPortion.js";
+import GetPortionById from "../modules/portion/application/use-cases/GetPortionById.js";
+import GetPortions from "../modules/portion/application/use-cases/GetPortions.js";
+import PortionRepository from "../modules/portion/infrastructure/repositories/PortionRepository.js";
+import PortionController from "../modules/portion/presentation/controllers/PortionController.js";
+import portionRoutesFactory from "../modules/portion/presentation/routes/portionRoutes.js";
+import DeleteGalleryImage from "../modules/gallery/application/use-cases/DeleteGalleryImage.js";
+import GetGalleryUploadById from "../modules/gallery/application/use-cases/GetGalleryUploadById.js";
+import GetGalleryUploads from "../modules/gallery/application/use-cases/GetGalleryUploads.js";
+import UploadGalleryImage from "../modules/gallery/application/use-cases/UploadGalleryImage.js";
+import GalleryRepository from "../modules/gallery/infrastructure/repositories/GalleryRepository.js";
+import GalleryController from "../modules/gallery/presentation/controllers/GalleryController.js";
+import galleryRoutesFactory from "../modules/gallery/presentation/routes/galleryRoutes.js";
 import AddToAccountCenter from "../modules/identity/application/use-cases/AddToAccountCenter.js";
 import CreateUser from "../modules/identity/application/use-cases/CreateUser.js";
 import DeleteUser from "../modules/identity/application/use-cases/DeleteUser.js";
@@ -82,6 +102,7 @@ import DeleteTimeTableTemplate from "../modules/timetable/application/use-cases/
 import EditTimeTableTemplate from "../modules/timetable/application/use-cases/EditTimeTableTemplate.js";
 import GetClassroomTimeTableEntries from "../modules/timetable/application/use-cases/GetClassroomTimeTableEntries.js";
 import GetMyTimeTable from "../modules/timetable/application/use-cases/GetMyTimeTable.js";
+import GetSchoolOffDays from "../modules/timetable/application/use-cases/GetSchoolOffDays.js";
 import GetTimeTableTemplateById from "../modules/timetable/application/use-cases/GetTimeTableTemplateById.js";
 import GetTimeTableTemplates from "../modules/timetable/application/use-cases/GetTimeTableTemplates.js";
 import TimetableRepository from "../modules/timetable/infrastructure/repositories/TimetableRepository.js";
@@ -105,6 +126,9 @@ const teachingAssignmentRepository = new TeachingAssignmentRepository();
 const academicYearRepository = new AcademicYearRepository();
 const assignmentRepository = new AssignmentRepository();
 const timetableRepository = new TimetableRepository();
+const attendanceRepository = new AttendanceRepository();
+const galleryRepository = new GalleryRepository();
+const portionRepository = new PortionRepository();
 const bcryptHashingService = new BcryptServices();
 const jwtServices = new JWTTokenServices();
 const imageUploaderService = new ImageUploadService();
@@ -219,6 +243,23 @@ const getSubmissionAttachmentUrl = new GetSubmissionAttachmentUrl(
   storageService,
 );
 const evaluateSubmission = new EvaluateSubmission(assignmentRepository);
+const getClassroomAttendance = new GetClassroomAttendance(attendanceRepository);
+const getStudentAttendance = new GetStudentAttendance(attendanceRepository);
+const markAttendance = new MarkAttendance(attendanceRepository);
+const uploadGalleryImage = new UploadGalleryImage(
+  galleryRepository,
+  imageUploaderService,
+);
+const getGalleryUploads = new GetGalleryUploads(galleryRepository);
+const getGalleryUploadById = new GetGalleryUploadById(galleryRepository);
+const deleteGalleryImage = new DeleteGalleryImage(
+  galleryRepository,
+  imageUploaderService,
+);
+const createPortion = new CreatePortion(portionRepository, storageService);
+const editPortion = new EditPortion(portionRepository, storageService);
+const getPortions = new GetPortions(portionRepository, storageService);
+const getPortionById = new GetPortionById(portionRepository, storageService);
 const createSchool = new CreateSchool(
   schoolRepo,
   userRepository,
@@ -314,6 +355,7 @@ const getClassroomTimeTableEntries = new GetClassroomTimeTableEntries(
   timetableRepository,
 );
 const getMyTimeTable = new GetMyTimeTable(timetableRepository);
+const getSchoolOffDays = new GetSchoolOffDays(timetableRepository);
 const createTimeTableEntry = new CreateTimeTableEntry(timetableRepository);
 const timetableController = new TimetableController(
   getTimeTableTemplates,
@@ -323,7 +365,25 @@ const timetableController = new TimetableController(
   deleteTimeTableTemplate,
   getClassroomTimeTableEntries,
   getMyTimeTable,
+  getSchoolOffDays,
   createTimeTableEntry,
+);
+const attendanceController = new AttendanceController(
+  getClassroomAttendance,
+  getStudentAttendance,
+  markAttendance,
+);
+const galleryController = new GalleryController(
+  uploadGalleryImage,
+  getGalleryUploads,
+  getGalleryUploadById,
+  deleteGalleryImage,
+);
+const portionController = new PortionController(
+  createPortion,
+  editPortion,
+  getPortions,
+  getPortionById,
 );
 
 export const authRoutes = authRoutesFactory(authController);
@@ -365,4 +425,18 @@ export const assignmentRoutes = assignmentRoutesFactory(
 export const timetableRoutes = timetableRoutesFactory(
   timetableController,
   authMiddleware,
+);
+export const attendanceRoutes = attendanceRoutesFactory(
+  attendanceController,
+  authMiddleware,
+);
+export const galleryRoutes = galleryRoutesFactory(
+  galleryController,
+  authMiddleware,
+  imageUploaderMiddleware,
+);
+export const portionRoutes = portionRoutesFactory(
+  portionController,
+  authMiddleware,
+  attachmentUploaderMiddleware,
 );

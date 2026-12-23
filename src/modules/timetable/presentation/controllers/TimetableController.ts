@@ -7,6 +7,7 @@ import DeleteTimeTableTemplate from "../../application/use-cases/DeleteTimeTable
 import EditTimeTableTemplate from "../../application/use-cases/EditTimeTableTemplate.js";
 import GetClassroomTimeTableEntries from "../../application/use-cases/GetClassroomTimeTableEntries.js";
 import GetMyTimeTable from "../../application/use-cases/GetMyTimeTable.js";
+import GetSchoolOffDays from "../../application/use-cases/GetSchoolOffDays.js";
 import GetTimeTableTemplateById from "../../application/use-cases/GetTimeTableTemplateById.js";
 import GetTimeTableTemplates from "../../application/use-cases/GetTimeTableTemplates.js";
 import {
@@ -25,6 +26,7 @@ export default class TimetableController {
     private readonly deleteTimeTableTemplateUseCase: DeleteTimeTableTemplate,
     private readonly getClassroomTimeTableEntriesUseCase: GetClassroomTimeTableEntries,
     private readonly getMyTimeTableUseCase: GetMyTimeTable,
+    private readonly getSchoolOffDaysUseCase: GetSchoolOffDays,
     private readonly createTimeTableEntryUseCase: CreateTimeTableEntry,
   ) {}
 
@@ -171,6 +173,18 @@ export default class TimetableController {
       req.user.id,
       req.user.schoolId,
       dayOfTheWeek,
+    );
+
+    res.status(200).json({ success: true, data: result });
+  };
+
+  getOffDays = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user?.schoolId) {
+      throw new AppError("Forbidden", 403);
+    }
+
+    const result = await this.getSchoolOffDaysUseCase.execute(
+      req.user.schoolId,
     );
 
     res.status(200).json({ success: true, data: result });

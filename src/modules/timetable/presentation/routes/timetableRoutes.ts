@@ -19,6 +19,17 @@ export default function timetableRoutesFactory(
     );
 
   routes
+    .route("/off-days")
+    .get(
+      authMiddleware.isAuthorizedFactory(
+        UserRoles.SCHOOL_ADMIN,
+        UserRoles.TEACHER,
+        UserRoles.STUDENT,
+      ),
+      timetableController.getOffDays,
+    );
+
+  routes
     .route("/templates")
     .get(
       authMiddleware.isAuthorizedFactory(

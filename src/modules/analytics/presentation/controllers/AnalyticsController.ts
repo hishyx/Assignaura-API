@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import AppError from "../../../../shared/application/AppError.js";
+import { GetInfrastructureHealth } from "../../application/use-cases/GetInfrastructureHealth.js";
 import { GetPlatformAnalytics } from "../../application/use-cases/GetPlatformAnalytics.js";
 import { GetSchoolAnalytics } from "../../application/use-cases/GetSchoolAnalytics.js";
 import { GetStudentAnalytics } from "../../application/use-cases/GetStudentAnalytics.js";
@@ -11,7 +12,21 @@ export class AnalyticsController {
     private getSchoolAnalyticsUseCase: GetSchoolAnalytics,
     private getTeacherAnalyticsUseCase: GetTeacherAnalytics,
     private getStudentAnalyticsUseCase: GetStudentAnalytics,
+    private getInfrastructureHealthUseCase: GetInfrastructureHealth,
   ) {}
+
+  getInfrastructureHealth = async (
+    req: Request,
+    res: Response,
+  ): Promise<void> => {
+    const result = await this.getInfrastructureHealthUseCase.execute();
+    const statusCode = result.status === "healthy" ? 200 : 503;
+
+    res.status(statusCode).json({
+      success: result.status === "healthy",
+      data: result,
+    });
+  };
 
   getPlatformAnalytics = async (
     req: Request,

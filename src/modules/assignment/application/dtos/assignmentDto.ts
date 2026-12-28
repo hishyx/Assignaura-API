@@ -164,6 +164,7 @@ export interface StudentAssignmentListItemDTO {
   };
   submission: {
     id: string;
+    description: string | null;
     status: AssignmentSubmissionStatus;
     submittedAt: Date | null;
     evaluation: {
@@ -195,6 +196,7 @@ export interface StudentAssignmentDetailDTO {
   attachments: AssignmentAttachmentDTO[];
   submission: {
     id: string;
+    description: string | null;
     status: AssignmentSubmissionStatus;
     submittedAt: Date | null;
     attachments: AssignmentAttachmentDTO[];
@@ -202,6 +204,7 @@ export interface StudentAssignmentDetailDTO {
       marksObtained: number;
       feedback: string | null;
       evaluatedAt: Date;
+      attachments: AssignmentAttachmentDTO[];
     } | null;
   } | null;
 }
@@ -235,12 +238,14 @@ export interface SubmissionEvaluationDTO {
   evaluatedBy: string;
   evaluatedAt: Date;
   publishedAt: Date | null;
+  attachments: AssignmentAttachmentDTO[];
 }
 
 export interface SubmissionItemDTO {
   id: string;
   assignmentId: string;
   studentId: string;
+  description: string | null;
   status: AssignmentSubmissionStatus;
   submittedAt: Date | null;
   createdAt: Date;
@@ -265,6 +270,7 @@ export interface AssignmentSubmissionContextDTO {
   classroomId: string;
   existingSubmission: {
     id: string;
+    description: string | null;
     status: AssignmentSubmissionStatus;
     attachments: AssignmentAttachmentDTO[];
   } | null;
@@ -273,6 +279,7 @@ export interface AssignmentSubmissionContextDTO {
 export interface SubmitAssignmentDTO {
   assignmentId: string;
   studentId: string;
+  description?: string | null;
   attachments: UploadFile[];
   attachmentsToRemove?: string[];
 }
@@ -280,6 +287,7 @@ export interface SubmitAssignmentDTO {
 export interface SubmitAssignmentRepoDTO {
   assignmentId: string;
   studentId: string;
+  description?: string | null;
   attachments: AssignmentAttachmentInputDTO[];
   attachmentsToRemove?: string[];
 }
@@ -290,10 +298,19 @@ export interface SubmissionAttachmentAccessDTO {
   studentId: string;
 }
 
+export interface EvaluationAttachmentAccessDTO {
+  fileKey: string;
+  teacherId: string;
+  studentId: string;
+}
+
 export interface SubmissionEvaluationTargetDTO {
   id: string;
   status: AssignmentSubmissionStatus;
   teacherId: string;
+  schoolId: string;
+  assignmentId: string;
+  existingAttachments: AssignmentAttachmentDTO[];
 }
 
 export interface EvaluateSubmissionDTO {
@@ -302,6 +319,8 @@ export interface EvaluateSubmissionDTO {
   marksObtained: number;
   feedback?: string | null;
   publish?: boolean;
+  attachments?: UploadFile[];
+  attachmentsToRemove?: string[];
 }
 
 export interface EvaluateSubmissionRepoDTO {
@@ -310,4 +329,6 @@ export interface EvaluateSubmissionRepoDTO {
   marksObtained: number;
   feedback: string | null;
   publishedAt: Date | null;
+  attachments?: AssignmentAttachmentInputDTO[];
+  attachmentsToRemove?: string[];
 }

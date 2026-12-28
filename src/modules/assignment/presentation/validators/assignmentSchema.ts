@@ -52,12 +52,15 @@ export const editAssignmentSchema = z
   );
 
 export const submitAssignmentSchema = z.object({
+  description: z.string().trim().nullable().optional(),
   attachments: z.array(attachmentFileSchema),
   attachmentsToRemove: z.array(z.uuid()).optional(),
 });
 
 export const evaluateSubmissionSchema = z.object({
-  marksObtained: z.number().min(0),
+  marksObtained: z.coerce.number().min(0),
   feedback: z.string().trim().nullable().optional(),
   publish: z.boolean().optional(),
+  attachments: z.array(attachmentFileSchema).optional(),
+  attachmentsToRemove: z.array(z.uuid()).optional(),
 });

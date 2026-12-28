@@ -64,6 +64,7 @@ export default class SchoolRepository implements ISchoolRepository {
       data: {
         name: schoolData.name,
         schoolCode: schoolData.schoolCode,
+        defaultPassword: schoolData.defaultPassword,
         logoUrl: schoolData.logoUrl ?? null,
         logoPublicId: schoolData.logoPublicId ?? null,
         bannerUrl: schoolData.bannerUrl ?? null,
@@ -103,6 +104,9 @@ export default class SchoolRepository implements ISchoolRepository {
         ...(schoolData.name !== undefined && { name: schoolData.name }),
         ...(schoolData.schoolCode !== undefined && {
           schoolCode: schoolData.schoolCode,
+        }),
+        ...(schoolData.defaultPassword !== undefined && {
+          defaultPassword: schoolData.defaultPassword,
         }),
         ...(schoolData.logoUrl !== undefined && {
           logoUrl: schoolData.logoUrl,

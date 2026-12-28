@@ -11,10 +11,6 @@ export default function schoolRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.route("/requests").post(schoolControllers.createSchoolRequest);
-
-  routes.use(authMiddlewares.isAuthenticated);
-
   routes
     .route("/")
     .post(

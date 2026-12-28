@@ -1,0 +1,107 @@
+import { HeadBucketCommand } from "@aws-sdk/client-s3";
+import prisma from "../../../../shared/infrastructure/database/postgresConfig.js";
+import redisClient from "../../../../shared/infrastructure/database/redisConfig.js";
+import logger from "../../../../shared/infrastructure/logger.js";
+import cloudinary from "../../../../shared/infrastructure/storage/cloudinaryConfig.js";
+import {
+  filebase,
+  FILEBASE_BUCKET_NAME,
+} from "../../../../shared/infrastructure/storage/fileBaseConfig.js";
+import { getSocketHealth } from "../../../../shared/infrastructure/websocket/socket.server.js";
+import {
+  InfrastructureHealthResultDTO,
+  ServiceHealthDTO,
+} from "../dtos/analyticsDto.js";
+
+const CHECK_TIMEOUT_MS = 3_000;
+
+const toMB = (bytes: number): number => Math.round(bytes / 1024 / 1024);
+
+const runHealthCheck = async (
+  service: string,
+  check: () => Promise<void>,
+): Promise<ServiceHealthDTO> => {
+  const startedAt = Date.now();
+  let timer: NodeJS.Timeout | undefined;
+
+  try {
+    await Promise.race([
+      check(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          const timeoutError = new Error(`${service} health check timed out`);
+          timeoutError.name = "TimeoutError";
+          reject(timeoutError);
+        }, CHECK_TIMEOUT_MS);
+      }),
+    ]);
+
+    return {
+      status: "up",
+      latencyMs: Date.now() - startedAt,
+    };
+  } catch (error) {
+    logger.warn({ service, err: error }, "Infrastructure health check failed");
+
+    return {
+      status: "down",
+      latencyMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.name : "UnknownError",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export class GetInfrastructureHealth {
+  execute = async (): Promise<InfrastructureHealthResultDTO> => {
+    const [database, redis, filebaseHealth, cloudinaryHealth] =
+      await Promise.all([
+        runHealthCheck("database", async () => {
+          await prisma.$queryRaw`SELECT 1`;
+        }),
+        runHealthCheck("redis", async () => {
+          if (!redisClient.isOpen) {
+            throw new Error("Redis client is not connected");
+          }
+          await redisClient.ping();
+        }),
+        runHealthCheck("filebase", async () => {
+          await filebase.send(
+            new HeadBucketCommand({ Bucket: FILEBASE_BUCKET_NAME }),
+          );
+        }),
+        runHealthCheck("cloudinary", async () => {
+          await cloudinary.api.ping();
+        }),
+      ]);
+
+    const services = {
+      database,
+      redis,
+      filebase: filebaseHealth,
+      cloudinary: cloudinaryHealth,
+      socket: getSocketHealth(),
+    };
+
+    const allHealthy = Object.values(services).every(
+      (service) => service.status === "up",
+    );
+    const mem = process.memoryUsage();
+
+    return {
+      status: allHealthy ? "healthy" : "degraded",
+      services,
+      server: {
+        uptimeSeconds: Math.floor(process.uptime()),
+        memoryMB: {
+          rss: toMB(mem.rss),
+          heapUsed: toMB(mem.heapUsed),
+          heapTotal: toMB(mem.heapTotal),
+        },
+        nodeVersion: process.version,
+        timestamp: new Date().toISOString(),
+      },
+    };
+  };
+}

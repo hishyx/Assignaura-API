@@ -6,6 +6,7 @@ import {
   CreateAssignmentRepoDTO,
   EditAssignmentRepoDTO,
   EvaluateSubmissionRepoDTO,
+  EvaluationAttachmentAccessDTO,
   GetAssignmentsDTO,
   StudentAnalyticsStatsDTO,
   StudentAssignmentDetailDTO,
@@ -57,6 +58,10 @@ export interface IAssignmentRepository {
     submissionId: string,
     attachmentId: string,
   ): Promise<SubmissionAttachmentAccessDTO | null>;
+  getEvaluationAttachmentAccessInfo(
+    submissionId: string,
+    attachmentId: string,
+  ): Promise<EvaluationAttachmentAccessDTO | null>;
   getSubmissionEvaluationTarget(
     submissionId: string,
   ): Promise<SubmissionEvaluationTargetDTO | null>;

@@ -78,6 +78,8 @@ export default class FilebaseStorageService implements IStorageProvider {
     if (!key?.trim()) {
       throw new AppError("Storage key is required", 400);
     }
+    // Demo seed attachments may point at public, externally hosted sample files.
+    if (/^https:\/\//i.test(key)) return;
 
     try {
       await filebase.send(
@@ -102,6 +104,8 @@ export default class FilebaseStorageService implements IStorageProvider {
     if (!key?.trim()) {
       throw new AppError("Storage key is required", 400);
     }
+    // Public demo attachments are already usable URLs and cannot be signed by Filebase.
+    if (/^https:\/\//i.test(key)) return key;
 
     try {
       const command = new GetObjectCommand({

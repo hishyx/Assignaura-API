@@ -4,8 +4,9 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -102,9 +103,10 @@ model School {
   schoolCode     String   @unique
   logoUrl        String?
   logoPublicId   String?
-  bannerUrl      String?
-  bannerPublicId String?
-  isActive       Boolean  @default(true)
+  bannerUrl       String?
+  bannerPublicId  String?
+  defaultPassword String
+  isActive        Boolean  @default(true)
   createdAt      DateTime @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime @updatedAt @db.Timestamptz(6)
 
@@ -131,6 +133,8 @@ model AcademicYear {
   school             School              @relation(fields: [schoolId], references: [id])
   classRooms         ClassRoom[]
   studentEnrollments StudentEnrollment[]
+
+  @@unique([schoolId], where: { isCurrent: true }, map: "AcademicYear_schoolId_current_key")
 }
 
 model ClassRoom {
@@ -237,13 +241,14 @@ model AssignmentAttachment {
 }
 
 model AssignmentSubmission {
-  id          String                     @id @default(uuid())
+  id           String                     @id @default(uuid())
   assignmentId String
-  studentId   String
-  status      AssignmentSubmissionStatus @default(IN_PROGRESS)
-  submittedAt DateTime?                  @db.Timestamptz(6)
-  createdAt   DateTime                   @default(now()) @db.Timestamptz(6)
-  updatedAt   DateTime                   @updatedAt @db.Timestamptz(6)
+  studentId    String
+  description  String?                    @db.Text
+  status       AssignmentSubmissionStatus @default(IN_PROGRESS)
+  submittedAt  DateTime?                  @db.Timestamptz(6)
+  createdAt    DateTime                   @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime                   @updatedAt @db.Timestamptz(6)
 
   assignment  Assignment                       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student     User                             @relation("AssignmentStudent", fields: [studentId], references: [id])
@@ -277,8 +282,22 @@ model AssignmentEvaluation {
   createdAt     DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime  @updatedAt @db.Timestamptz(6)
 
-  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  evaluator  User                 @relation("AssignmentEvaluator", fields: [evaluatedBy], references: [id])
+  submission  AssignmentSubmission           @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  evaluator   User                           @relation("AssignmentEvaluator", fields: [evaluatedBy], references: [id])
+  attachments AssignmentEvaluationAttachment[]
+}
+
+model AssignmentEvaluationAttachment {
+  id           String   @id @default(uuid())
+  evaluationId String
+  fileName     String
+  fileKey      String
+  mimeType     String
+  fileSize     Int
+  sequence     Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  evaluation AssignmentEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
 }
 
 model SchoolRequest {

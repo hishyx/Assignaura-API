@@ -9,7 +9,12 @@ export default function analyticsRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddlewares.isAuthenticated);
+  routes
+    .route("/health")
+    .get(
+      authMiddlewares.isAuthorizedFactory(UserRoles.PLATFORM_ADMIN),
+      analyticsController.getInfrastructureHealth,
+    );
 
   routes
     .route("/platform")

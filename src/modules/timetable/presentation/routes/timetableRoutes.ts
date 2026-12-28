@@ -9,8 +9,6 @@ export default function timetableRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddleware.isAuthenticated);
-
   routes
     .route("/my")
     .get(

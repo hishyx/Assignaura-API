@@ -7,6 +7,7 @@ import {
   CreateAssignmentRepoDTO,
   EditAssignmentRepoDTO,
   EvaluateSubmissionRepoDTO,
+  EvaluationAttachmentAccessDTO,
   GetAssignmentsDTO,
   StudentAnalyticsStatsDTO,
   StudentAssignmentDetailDTO,
@@ -79,6 +80,7 @@ const SUBMISSION_SELECT = {
   id: true,
   assignmentId: true,
   studentId: true,
+  description: true,
   status: true,
   submittedAt: true,
   createdAt: true,
@@ -112,6 +114,18 @@ const SUBMISSION_SELECT = {
       evaluatedBy: true,
       evaluatedAt: true,
       publishedAt: true,
+      attachments: {
+        select: {
+          id: true,
+          fileName: true,
+          fileKey: true,
+          mimeType: true,
+          fileSize: true,
+          sequence: true,
+          createdAt: true,
+        },
+        orderBy: { sequence: "asc" as const },
+      },
     },
   },
 } as const;
@@ -120,6 +134,7 @@ type PrismaSubmissionRecord = {
   id: string;
   assignmentId: string;
   studentId: string;
+  description: string | null;
   status: SubmissionItemDTO["status"];
   submittedAt: Date | null;
   createdAt: Date;
@@ -133,6 +148,7 @@ type PrismaSubmissionRecord = {
     evaluatedBy: string;
     evaluatedAt: Date;
     publishedAt: Date | null;
+    attachments: SubmissionItemDTO["attachments"];
   } | null;
 };
 
@@ -253,6 +269,7 @@ export default class AssignmentRepository implements IAssignmentRepository {
           take: 1,
           select: {
             id: true,
+            description: true,
             status: true,
             submittedAt: true,
             evaluation: {
@@ -283,6 +300,7 @@ export default class AssignmentRepository implements IAssignmentRepository {
         submission: sub
           ? {
               id: sub.id,
+              description: sub.description,
               status: sub.status,
               submittedAt: sub.submittedAt,
               evaluation: sub.evaluation
@@ -340,6 +358,7 @@ export default class AssignmentRepository implements IAssignmentRepository {
           take: 1,
           select: {
             id: true,
+            description: true,
             status: true,
             submittedAt: true,
             attachments: {
@@ -359,6 +378,18 @@ export default class AssignmentRepository implements IAssignmentRepository {
                 marksObtained: true,
                 feedback: true,
                 evaluatedAt: true,
+                attachments: {
+                  select: {
+                    id: true,
+                    fileName: true,
+                    fileKey: true,
+                    mimeType: true,
+                    fileSize: true,
+                    sequence: true,
+                    createdAt: true,
+                  },
+                  orderBy: { sequence: "asc" },
+                },
               },
             },
           },
@@ -387,6 +418,7 @@ export default class AssignmentRepository implements IAssignmentRepository {
       submission: sub
         ? {
             id: sub.id,
+            description: sub.description,
             status: sub.status,
             submittedAt: sub.submittedAt,
             attachments: sub.attachments,
@@ -395,6 +427,7 @@ export default class AssignmentRepository implements IAssignmentRepository {
                   marksObtained: Number(sub.evaluation.marksObtained),
                   feedback: sub.evaluation.feedback,
                   evaluatedAt: sub.evaluation.evaluatedAt,
+                  attachments: sub.evaluation.attachments,
                 }
               : null,
           }
@@ -664,6 +697,7 @@ export default class AssignmentRepository implements IAssignmentRepository {
           take: 1,
           select: {
             id: true,
+            description: true,
             status: true,
             attachments: {
               select: {
@@ -709,10 +743,14 @@ export default class AssignmentRepository implements IAssignmentRepository {
         create: {
           assignmentId: data.assignmentId,
           studentId: data.studentId,
+          description: data.description ?? null,
           status: "SUBMITTED",
           submittedAt: new Date(),
         },
         update: {
+          ...(data.description !== undefined && {
+            description: data.description,
+          }),
           status: "SUBMITTED",
           submittedAt: new Date(),
         },
@@ -799,6 +837,51 @@ export default class AssignmentRepository implements IAssignmentRepository {
     };
   };
 
+  getEvaluationAttachmentAccessInfo = async (
+    submissionId: string,
+    attachmentId: string,
+  ): Promise<EvaluationAttachmentAccessDTO | null> => {
+    const attachment = await prisma.assignmentEvaluationAttachment.findFirst({
+      where: {
+        id: attachmentId,
+        evaluation: {
+          submissionId,
+        },
+      },
+      select: {
+        fileKey: true,
+        evaluation: {
+          select: {
+            submission: {
+              select: {
+                studentId: true,
+                assignment: {
+                  select: {
+                    teachingAssignment: {
+                      select: {
+                        teacherId: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!attachment) return null;
+
+    return {
+      fileKey: attachment.fileKey,
+      studentId: attachment.evaluation.submission.studentId,
+      teacherId:
+        attachment.evaluation.submission.assignment.teachingAssignment
+          .teacherId,
+    };
+  };
+
   getSubmissionEvaluationTarget = async (
     submissionId: string,
   ): Promise<SubmissionEvaluationTargetDTO | null> => {
@@ -807,10 +890,27 @@ export default class AssignmentRepository implements IAssignmentRepository {
       select: {
         id: true,
         status: true,
+        assignmentId: true,
         assignment: {
           select: {
             teachingAssignment: {
-              select: { teacherId: true },
+              select: { teacherId: true, schoolId: true },
+            },
+          },
+        },
+        evaluation: {
+          select: {
+            attachments: {
+              select: {
+                id: true,
+                fileName: true,
+                fileKey: true,
+                mimeType: true,
+                fileSize: true,
+                sequence: true,
+                createdAt: true,
+              },
+              orderBy: { sequence: "asc" },
             },
           },
         },
@@ -822,7 +922,10 @@ export default class AssignmentRepository implements IAssignmentRepository {
     return {
       id: submission.id,
       status: submission.status,
+      assignmentId: submission.assignmentId,
+      schoolId: submission.assignment.teachingAssignment.schoolId,
       teacherId: submission.assignment.teachingAssignment.teacherId,
+      existingAttachments: submission.evaluation?.attachments ?? [],
     };
   };
 
@@ -832,7 +935,7 @@ export default class AssignmentRepository implements IAssignmentRepository {
     const updated = await prisma.$transaction(async (tx) => {
       const now = new Date();
 
-      await tx.assignmentEvaluation.upsert({
+      const evaluation = await tx.assignmentEvaluation.upsert({
         where: { submissionId: data.submissionId },
         create: {
           submissionId: data.submissionId,
@@ -849,7 +952,26 @@ export default class AssignmentRepository implements IAssignmentRepository {
           evaluatedAt: now,
           publishedAt: data.publishedAt,
         },
+        select: { id: true },
       });
+
+      if (data.attachmentsToRemove && data.attachmentsToRemove.length > 0) {
+        await tx.assignmentEvaluationAttachment.deleteMany({
+          where: {
+            evaluationId: evaluation.id,
+            id: { in: data.attachmentsToRemove },
+          },
+        });
+      }
+
+      if (data.attachments && data.attachments.length > 0) {
+        await tx.assignmentEvaluationAttachment.createMany({
+          data: data.attachments.map((attachment) => ({
+            evaluationId: evaluation.id,
+            ...attachment,
+          })),
+        });
+      }
 
       return tx.assignmentSubmission.update({
         where: { id: data.submissionId },

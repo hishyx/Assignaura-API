@@ -3,6 +3,7 @@ export interface GetTeachingAssignmentsDTO {
   teacherId?: string;
   subjectId?: string;
   classroomId?: string;
+  classroomIds?: string[];
 }
 
 export interface CreateTeachingAssignmentDTO {

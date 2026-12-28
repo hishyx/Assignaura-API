@@ -32,7 +32,10 @@ export const createUserSchema = z.object({
   email: z.email().trim().nullable().optional(),
   phone: z.string().trim().min(5).nullable().optional(),
   admissionNumber: z.string().trim().min(1).nullable().optional(),
-  password: passwordSchema,
+  password: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    passwordSchema.optional(),
+  ),
   role: z.enum(UserRoles),
   schoolId: z.uuid().nullable().optional(),
   classroomId: z.uuid().nullable().optional(),

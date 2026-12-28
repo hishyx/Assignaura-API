@@ -73,7 +73,7 @@ export interface CreateUserDTO {
   email?: string | null;
   phone?: string | null;
   admissionNumber?: string | null;
-  password: string;
+  password?: string;
   role: UserRoles;
   schoolId?: string | null;
   classroomId?: string | null;

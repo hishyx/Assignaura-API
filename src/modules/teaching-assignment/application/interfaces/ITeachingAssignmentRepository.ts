@@ -22,6 +22,10 @@ export interface ITeachingAssignmentRepository {
   getClassroomAuthInfo(
     classroomId: string,
   ): Promise<{ schoolId: string; classTeacherId: string | null } | null>;
+  getStudentActiveClassroomIds(
+    studentId: string,
+    schoolId: string,
+  ): Promise<string[]>;
   assignmentExists(
     schoolId: string,
     teacherId: string,

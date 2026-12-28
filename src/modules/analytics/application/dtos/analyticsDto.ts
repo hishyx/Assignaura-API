@@ -38,3 +38,26 @@ export interface SchoolAnalyticsResultDTO {
 export type TeacherAnalyticsResultDTO = TeacherAnalyticsStatsDTO;
 
 export type StudentAnalyticsResultDTO = StudentAnalyticsStatsDTO;
+
+export interface ServiceHealthDTO {
+  status: "up" | "down";
+  latencyMs: number;
+  error?: string;
+}
+
+export interface SocketHealthDTO {
+  status: "up" | "down";
+  connectedClients: number;
+}
+
+export interface InfrastructureHealthResultDTO {
+  status: "healthy" | "degraded";
+  services: {
+    database: ServiceHealthDTO;
+    redis: ServiceHealthDTO;
+    filebase: ServiceHealthDTO;
+    cloudinary: ServiceHealthDTO;
+    socket: SocketHealthDTO;
+  };
+  server: ServerStatsDTO;
+}

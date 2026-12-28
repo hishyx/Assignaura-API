@@ -16,6 +16,7 @@ export interface IUserRepository {
     schoolId: string,
     admissionNumber: string,
   ): Promise<boolean>;
+  getSchoolDefaultPassword(schoolId: string): Promise<string | null>;
   createUser(data: CreateUserRepoDTO): Promise<UserListItemDTO>;
   editUser(id: string, data: EditUserRepoDTO): Promise<UserListItemDTO | null>;
   getUserById(id: string): Promise<UserListItemDTO | null>;

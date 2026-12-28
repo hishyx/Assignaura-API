@@ -39,9 +39,10 @@ export class CreateSchool {
       throw new AppError("Admin email already in use", 409);
     }
 
-    const hashedPassword = await this.passwordHasher.hash(
-      newSchoolData.admin.password,
-    );
+    const [hashedPassword, hashedDefaultPassword] = await Promise.all([
+      this.passwordHasher.hash(newSchoolData.admin.password),
+      this.passwordHasher.hash(newSchoolData.defaultPassword),
+    ]);
 
     const [logoResult, bannerResult] = await Promise.allSettled([
       newSchoolData.logo
@@ -82,6 +83,7 @@ export class CreateSchool {
       const created = await this.schoolRepo.addSchool({
         name: newSchoolData.name,
         schoolCode: newSchoolData.schoolCode,
+        defaultPassword: hashedDefaultPassword,
         logoUrl: logoResult.value?.url,
         logoPublicId: logoResult.value?.publicId,
         bannerUrl: bannerResult.value?.url,

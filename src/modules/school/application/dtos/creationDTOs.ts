@@ -3,6 +3,7 @@ import { School, SchoolDTO } from "../../domain/entities/School.js";
 export interface addSchoolDTO {
   name: string;
   schoolCode: string;
+  defaultPassword: string;
   logoUrl?: string;
   logoPublicId?: string;
   bannerUrl?: string;
@@ -17,6 +18,7 @@ export interface addSchoolDTO {
 export interface newSchoolDTO {
   name: string;
   schoolCode: string;
+  defaultPassword: string;
   logo?: Buffer;
   banner?: Buffer;
   admin: {

@@ -9,14 +9,13 @@ export default function teachingAssignmentRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddleware.isAuthenticated);
-
   routes
     .route("/")
     .get(
       authMiddleware.isAuthorizedFactory(
         UserRoles.SCHOOL_ADMIN,
         UserRoles.TEACHER,
+        UserRoles.STUDENT,
       ),
       teachingAssignmentController.getTeachingAssignments,
     )

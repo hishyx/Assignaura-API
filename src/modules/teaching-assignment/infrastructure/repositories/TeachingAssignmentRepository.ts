@@ -58,9 +58,11 @@ export default class TeachingAssignmentRepository
         ...(filter.schoolId !== undefined && { schoolId: filter.schoolId }),
         ...(filter.teacherId !== undefined && { teacherId: filter.teacherId }),
         ...(filter.subjectId !== undefined && { subjectId: filter.subjectId }),
-        ...(filter.classroomId !== undefined && {
-          classroomId: filter.classroomId,
-        }),
+        ...(filter.classroomId !== undefined
+          ? { classroomId: filter.classroomId }
+          : filter.classroomIds !== undefined && {
+              classroomId: { in: filter.classroomIds },
+            }),
       },
       select: TEACHING_ASSIGNMENT_SELECT,
       orderBy: [{ createdAt: "desc" }],
@@ -135,6 +137,22 @@ export default class TeachingAssignmentRepository
         classTeacherId: true,
       },
     });
+  };
+
+  getStudentActiveClassroomIds = async (
+    studentId: string,
+    schoolId: string,
+  ): Promise<string[]> => {
+    const enrollments = await prisma.studentEnrollment.findMany({
+      where: {
+        studentId,
+        schoolId,
+        status: "ACTIVE",
+      },
+      select: { classroomId: true },
+    });
+
+    return enrollments.map((e) => e.classroomId);
   };
 
   assignmentExists = async (

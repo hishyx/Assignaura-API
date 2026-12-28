@@ -11,8 +11,6 @@ export default function portionRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddleware.isAuthenticated);
-
   routes
     .route("/")
     .get(

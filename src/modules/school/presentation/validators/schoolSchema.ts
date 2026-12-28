@@ -12,9 +12,18 @@ const schoolAdminSchema = z.object({
     ),
 });
 
+const defaultPasswordSchema = z
+  .string()
+  .min(8)
+  .refine(
+    (password) => !/\s/.test(password),
+    "Default password must not contain whitespace",
+  );
+
 export const newSchoolSchema = z.object({
   name: z.string().trim().min(5),
   schoolCode: z.string().trim().min(3),
+  defaultPassword: defaultPasswordSchema,
   logo: z.instanceof(Buffer).optional(),
   banner: z.instanceof(Buffer).optional(),
   admin: schoolAdminSchema,
@@ -24,6 +33,7 @@ export const editSchoolSchema = z
   .object({
     name: z.string().trim().min(5).optional(),
     schoolCode: z.string().trim().min(3).optional(),
+    defaultPassword: defaultPasswordSchema.optional(),
     logo: z.instanceof(Buffer).optional(),
     banner: z.instanceof(Buffer).optional(),
     removeLogo: z.boolean().optional(),

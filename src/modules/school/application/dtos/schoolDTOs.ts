@@ -25,6 +25,7 @@ export interface AddSchoolAdminDTO {
 export interface EditSchoolInputDTO {
   name?: string;
   schoolCode?: string;
+  defaultPassword?: string;
   logo?: Buffer;
   banner?: Buffer;
   removeLogo?: boolean;
@@ -37,6 +38,7 @@ export interface EditSchoolInputDTO {
 export interface EditSchoolDataDTO {
   name?: string;
   schoolCode?: string;
+  defaultPassword?: string;
   logoUrl?: string | null;
   logoPublicId?: string | null;
   bannerUrl?: string | null;

@@ -61,8 +61,19 @@ export default class SubmitAssignment {
       .filter((attachment) => removeSet.has(attachment.id))
       .map((attachment) => attachment.fileKey);
 
-    if (remainingAttachments.length === 0 && data.attachments.length === 0) {
-      throw new AppError("At least one submission file is required", 400);
+    const normalizedDescription =
+      data.description !== undefined ? data.description || null : undefined;
+    const effectiveDescription =
+      normalizedDescription !== undefined
+        ? normalizedDescription
+        : (context.existingSubmission?.description ?? null);
+
+    if (
+      remainingAttachments.length === 0 &&
+      data.attachments.length === 0 &&
+      !effectiveDescription
+    ) {
+      throw new AppError("At least one submission file or description is required", 400);
     }
 
     const maxSequence = remainingAttachments.reduce(
@@ -81,6 +92,9 @@ export default class SubmitAssignment {
       const submission = await this.assignmentRepo.upsertSubmission({
         assignmentId: context.id,
         studentId: data.studentId,
+        ...(normalizedDescription !== undefined && {
+          description: normalizedDescription,
+        }),
         attachments: attachmentInputs,
         attachmentsToRemove: data.attachmentsToRemove,
       });

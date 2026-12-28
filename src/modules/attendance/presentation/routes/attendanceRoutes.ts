@@ -9,8 +9,6 @@ export default function attendanceRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddleware.isAuthenticated);
-
   routes
     .route("/classroom/:classroomId")
     .get(

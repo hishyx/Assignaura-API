@@ -1,9 +1,11 @@
+import { RequestHandler } from "express";
 import CreateAcademicYear from "../modules/academic-year/application/use-cases/CreateAcademicYear.js";
 import EditAcademicYear from "../modules/academic-year/application/use-cases/EditAcademicYear.js";
 import GetAcademicYears from "../modules/academic-year/application/use-cases/GetAcademicYears.js";
 import AcademicYearRepository from "../modules/academic-year/infrastructure/repositories/AcademicYearRepository.js";
 import AcademicYearController from "../modules/academic-year/presentation/controllers/AcademicYearController.js";
 import academicYearRoutesFactory from "../modules/academic-year/presentation/routes/academicYearRoutes.js";
+import { GetInfrastructureHealth } from "../modules/analytics/application/use-cases/GetInfrastructureHealth.js";
 import { GetPlatformAnalytics } from "../modules/analytics/application/use-cases/GetPlatformAnalytics.js";
 import { GetSchoolAnalytics } from "../modules/analytics/application/use-cases/GetSchoolAnalytics.js";
 import { GetStudentAnalytics } from "../modules/analytics/application/use-cases/GetStudentAnalytics.js";
@@ -17,6 +19,7 @@ import GetAssignmentAttachmentUrl from "../modules/assignment/application/use-ca
 import GetAssignmentById from "../modules/assignment/application/use-cases/GetAssignmentById.js";
 import GetAssignments from "../modules/assignment/application/use-cases/GetAssignments.js";
 import GetAssignmentSubmissions from "../modules/assignment/application/use-cases/GetAssignmentSubmissions.js";
+import GetEvaluationAttachmentUrl from "../modules/assignment/application/use-cases/GetEvaluationAttachmentUrl.js";
 import GetStudentAssignmentById from "../modules/assignment/application/use-cases/GetStudentAssignmentById.js";
 import GetStudentAssignments from "../modules/assignment/application/use-cases/GetStudentAssignments.js";
 import GetSubmissionAttachmentUrl from "../modules/assignment/application/use-cases/GetSubmissionAttachmentUrl.js";
@@ -184,6 +187,7 @@ const getPlatformAnalytics = new GetPlatformAnalytics(
   userRepository,
   schoolRepo,
 );
+export const getInfrastructureHealth = new GetInfrastructureHealth();
 const getSchoolAnalytics = new GetSchoolAnalytics(
   userRepository,
   classroomRepository,
@@ -242,7 +246,14 @@ const getSubmissionAttachmentUrl = new GetSubmissionAttachmentUrl(
   assignmentRepository,
   storageService,
 );
-const evaluateSubmission = new EvaluateSubmission(assignmentRepository);
+const evaluateSubmission = new EvaluateSubmission(
+  assignmentRepository,
+  storageService,
+);
+const getEvaluationAttachmentUrl = new GetEvaluationAttachmentUrl(
+  assignmentRepository,
+  storageService,
+);
 const getClassroomAttendance = new GetClassroomAttendance(attendanceRepository);
 const getStudentAttendance = new GetStudentAttendance(attendanceRepository);
 const markAttendance = new MarkAttendance(attendanceRepository);
@@ -292,7 +303,7 @@ const userController = new UserController(
   removeFromAccountCenter,
   updateAccountCenterPrivacy,
 );
-const schoolController = new SchoolController(
+export const schoolController = new SchoolController(
   createSchool,
   getSchoolInfo,
   getAllSchools,
@@ -306,6 +317,7 @@ const analyticsController = new AnalyticsController(
   getSchoolAnalytics,
   getTeacherAnalytics,
   getStudentAnalytics,
+  getInfrastructureHealth,
 );
 const classroomController = new ClassroomController(
   getClassrooms,
@@ -343,14 +355,19 @@ const assignmentController = new AssignmentController(
   getAssignmentSubmissions,
   getSubmissionAttachmentUrl,
   evaluateSubmission,
+  getEvaluationAttachmentUrl,
 );
 const getTimeTableTemplates = new GetTimeTableTemplates(timetableRepository);
 const getTimeTableTemplateById = new GetTimeTableTemplateById(
   timetableRepository,
 );
-const createTimeTableTemplate = new CreateTimeTableTemplate(timetableRepository);
+const createTimeTableTemplate = new CreateTimeTableTemplate(
+  timetableRepository,
+);
 const editTimeTableTemplate = new EditTimeTableTemplate(timetableRepository);
-const deleteTimeTableTemplate = new DeleteTimeTableTemplate(timetableRepository);
+const deleteTimeTableTemplate = new DeleteTimeTableTemplate(
+  timetableRepository,
+);
 const getClassroomTimeTableEntries = new GetClassroomTimeTableEntries(
   timetableRepository,
 );
@@ -386,7 +403,8 @@ const portionController = new PortionController(
   getPortionById,
 );
 
-export const authRoutes = authRoutesFactory(authController);
+export const createAuthRoutes = (loginRequestLimiter: RequestHandler) =>
+  authRoutesFactory(authController, loginRequestLimiter);
 export const userRoutes = userRoutesFactory(
   userController,
   authMiddleware,

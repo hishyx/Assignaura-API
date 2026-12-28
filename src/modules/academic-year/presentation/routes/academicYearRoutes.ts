@@ -9,8 +9,6 @@ export default function academicYearRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddleware.isAuthenticated);
-
   routes
     .route("/")
     .get(

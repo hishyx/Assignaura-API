@@ -9,8 +9,6 @@ export default function classroomRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddleware.isAuthenticated);
-
   routes
     .route("/")
     .get(

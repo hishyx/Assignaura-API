@@ -138,9 +138,16 @@ export class EditSchool {
       throw firstErr;
     }
 
+    const hashedDefaultPassword = schoolData.defaultPassword
+      ? await this.passwordHasher.hash(schoolData.defaultPassword)
+      : undefined;
+
     const repoData: EditSchoolDataDTO = {
       name: schoolData.name,
       schoolCode: schoolData.schoolCode,
+      ...(hashedDefaultPassword !== undefined && {
+        defaultPassword: hashedDefaultPassword,
+      }),
       isActive: schoolData.isActive,
       adminsToRemove: schoolData.adminsToRemove,
       adminsToAdd: hashedAdmins,

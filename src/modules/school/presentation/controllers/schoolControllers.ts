@@ -114,6 +114,7 @@ export class SchoolController {
     const data = editSchoolSchema.parse({
       name: req.body?.name,
       schoolCode: req.body?.schoolCode,
+      defaultPassword: req.body?.defaultPassword,
       logo,
       banner,
       removeLogo: parseOptionalBoolean(req.body?.removeLogo, "removeLogo"),

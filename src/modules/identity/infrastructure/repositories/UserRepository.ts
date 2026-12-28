@@ -68,6 +68,17 @@ export default class UserRepository implements IUserRepository {
     return Boolean(user);
   };
 
+  getSchoolDefaultPassword = async (
+    schoolId: string,
+  ): Promise<string | null> => {
+    const school = await prisma.school.findUnique({
+      where: { id: schoolId },
+      select: { defaultPassword: true },
+    });
+
+    return school?.defaultPassword ?? null;
+  };
+
   createUser = async (data: CreateUserRepoDTO): Promise<UserListItemDTO> => {
     if (data.role === UserRoles.STUDENT && data.classroomId && data.schoolId) {
       const classroom = await prisma.classRoom.findFirst({

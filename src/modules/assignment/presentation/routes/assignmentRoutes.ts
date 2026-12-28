@@ -11,8 +11,6 @@ export default function assignmentRoutesFactory(
 ) {
   const routes = Router();
 
-  routes.use(authMiddleware.isAuthenticated);
-
   routes
     .route("/")
     .get(
@@ -43,7 +41,15 @@ export default function assignmentRoutesFactory(
     .route("/submissions/:submissionId/evaluate")
     .post(
       authMiddleware.isAuthorizedFactory(UserRoles.TEACHER),
+      attachmentUploader.array("attachments", 5),
       assignmentController.evaluateSubmission,
+    );
+
+  routes
+    .route("/submissions/:submissionId/evaluation/attachments/:attachmentId/url")
+    .get(
+      authMiddleware.isAuthorizedFactory(UserRoles.TEACHER, UserRoles.STUDENT),
+      assignmentController.getEvaluationAttachmentUrl,
     );
 
   routes

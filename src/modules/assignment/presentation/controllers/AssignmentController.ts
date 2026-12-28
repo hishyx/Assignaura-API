@@ -13,6 +13,7 @@ import GetAssignmentAttachmentUrl from "../../application/use-cases/GetAssignmen
 import GetAssignmentById from "../../application/use-cases/GetAssignmentById.js";
 import GetAssignments from "../../application/use-cases/GetAssignments.js";
 import GetAssignmentSubmissions from "../../application/use-cases/GetAssignmentSubmissions.js";
+import GetEvaluationAttachmentUrl from "../../application/use-cases/GetEvaluationAttachmentUrl.js";
 import GetStudentAssignmentById from "../../application/use-cases/GetStudentAssignmentById.js";
 import GetStudentAssignments from "../../application/use-cases/GetStudentAssignments.js";
 import GetSubmissionAttachmentUrl from "../../application/use-cases/GetSubmissionAttachmentUrl.js";
@@ -38,6 +39,7 @@ export default class AssignmentController {
     private readonly getAssignmentSubmissionsUseCase: GetAssignmentSubmissions,
     private readonly getSubmissionAttachmentUrlUseCase: GetSubmissionAttachmentUrl,
     private readonly evaluateSubmissionUseCase: EvaluateSubmission,
+    private readonly getEvaluationAttachmentUrlUseCase: GetEvaluationAttachmentUrl,
   ) {}
 
   getAssignments = async (req: Request, res: Response): Promise<void> => {
@@ -208,6 +210,7 @@ export default class AssignmentController {
 
     const attachments = extractAttachmentFiles(req);
     const data = submitAssignmentSchema.parse({
+      description: req.body?.description,
       attachments,
       attachmentsToRemove: parseJsonField(
         req.body?.attachmentsToRemove,
@@ -218,6 +221,7 @@ export default class AssignmentController {
     const result = await this.submitAssignmentUseCase.execute({
       assignmentId,
       studentId: req.user.id,
+      description: data.description,
       attachments: data.attachments,
       attachmentsToRemove: data.attachmentsToRemove,
     });
@@ -297,7 +301,16 @@ export default class AssignmentController {
       "Invalid submission ID",
     );
 
-    const data = evaluateSubmissionSchema.parse(req.body);
+    const attachments = extractAttachmentFiles(req);
+    const data = evaluateSubmissionSchema.parse({
+      ...req.body,
+      publish: parseOptionalBoolean(req.body?.publish, "publish"),
+      attachmentsToRemove: parseJsonField(
+        req.body?.attachmentsToRemove,
+        "Invalid attachmentsToRemove JSON payload",
+      ),
+      attachments,
+    });
 
     const result = await this.evaluateSubmissionUseCase.execute({
       submissionId,
@@ -305,7 +318,41 @@ export default class AssignmentController {
       marksObtained: data.marksObtained,
       feedback: data.feedback,
       publish: data.publish,
+      attachments: data.attachments,
+      attachmentsToRemove: data.attachmentsToRemove,
     });
+
+    res.status(200).json({ success: true, data: result });
+  };
+
+  getEvaluationAttachmentUrl = async (
+    req: Request,
+    res: Response,
+  ): Promise<void> => {
+    if (!req.user) {
+      throw new AppError("Not authenticated", 401);
+    }
+
+    const submissionId = parseValidUUID(
+      req.params.submissionId,
+      "Submission ID is required",
+      "Invalid submission ID",
+    );
+
+    const attachmentId = parseValidUUID(
+      req.params.attachmentId,
+      "Attachment ID is required",
+      "Invalid attachment ID",
+    );
+
+    const result = await this.getEvaluationAttachmentUrlUseCase.execute(
+      submissionId,
+      attachmentId,
+      {
+        userId: req.user.id,
+        role: req.user.role,
+      },
+    );
 
     res.status(200).json({ success: true, data: result });
   };

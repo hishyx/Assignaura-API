@@ -9,7 +9,10 @@ export default class CreateUser {
   constructor(
     private readonly userRepo: Pick<
       IUserRepository,
-      "emailExists" | "admissionNumberExists" | "createUser"
+      | "emailExists"
+      | "admissionNumberExists"
+      | "getSchoolDefaultPassword"
+      | "createUser"
     >,
     private readonly passwordHasher: IPasswordHasher,
     private readonly imageUploader: IImageUploadService,
@@ -57,7 +60,26 @@ export default class CreateUser {
       );
     }
 
-    const passwordHash = await this.passwordHasher.hash(data.password);
+    let passwordHash: string;
+
+    if (data.password) {
+      passwordHash = await this.passwordHasher.hash(data.password);
+    } else if (
+      (data.role === UserRoles.STUDENT || data.role === UserRoles.TEACHER) &&
+      data.schoolId
+    ) {
+      const defaultPasswordHash = await this.userRepo.getSchoolDefaultPassword(
+        data.schoolId,
+      );
+
+      if (!defaultPasswordHash) {
+        throw new AppError("School not found", 404);
+      }
+
+      passwordHash = defaultPasswordHash;
+    } else {
+      throw new AppError("Password is required", 400);
+    }
 
     const uploaded = data.profilePic
       ? await this.imageUploader.uploadImage(

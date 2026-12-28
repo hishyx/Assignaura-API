@@ -17,9 +17,6 @@ type SignedTokenPayload = jwt.JwtPayload &
   };
 
 export default class JWTTokenServices implements ITokenServices {
-  private getRefreshSecret = (): string =>
-    env.JWT_REFRESH_SECRET ?? env.JWT_SECRET;
-
   private verifyRawToken = (
     token: string,
     secret: string,
@@ -38,13 +35,17 @@ export default class JWTTokenServices implements ITokenServices {
   };
 
   async generateAccessToken(payload: TokenPayloadDTO): Promise<string> {
-    return jwt.sign({ ...payload, tokenType: "access" }, env.JWT_SECRET, {
-      expiresIn: ACCESS_TOKEN_EXPIRY,
-    });
+    return jwt.sign(
+      { ...payload, tokenType: "access" },
+      env.ACCESS_TOKEN_SECRET,
+      {
+        expiresIn: ACCESS_TOKEN_EXPIRY,
+      },
+    );
   }
 
   async verifyAccessToken(token: string): Promise<TokenPayloadDTO | null> {
-    const payload = this.verifyRawToken(token, env.JWT_SECRET);
+    const payload = this.verifyRawToken(token, env.ACCESS_TOKEN_SECRET);
 
     if (!payload || payload.tokenType === "refresh") {
       return null;
@@ -72,7 +73,7 @@ export default class JWTTokenServices implements ITokenServices {
   ): Promise<string> {
     return jwt.sign(
       { id: payload.id, tokenType: "refresh" },
-      this.getRefreshSecret(),
+      env.REFRESH_TOKEN_SECRET,
       { expiresIn: REFRESH_TOKEN_EXPIRY },
     );
   }
@@ -80,7 +81,7 @@ export default class JWTTokenServices implements ITokenServices {
   async verifyRefreshToken(
     token: string,
   ): Promise<RefreshTokenPayloadDTO | null> {
-    const payload = this.verifyRawToken(token, this.getRefreshSecret());
+    const payload = this.verifyRawToken(token, env.REFRESH_TOKEN_SECRET);
 
     if (!payload || payload.tokenType !== "refresh") {
       return null;

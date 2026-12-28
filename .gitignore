@@ -14,7 +14,6 @@ generated/
 
 # Tooling & Dumps
 repomix-output.xml
-seed-scripts/
 db.eraser.eraser
 
 # Logs

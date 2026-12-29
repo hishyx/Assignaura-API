@@ -7,11 +7,15 @@ export const REFRESH_TOKEN_COOKIE = "refreshToken";
 const ACCESS_TOKEN_MAX_AGE_MS = 60 * 60 * 1000;
 const REFRESH_TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-const baseCookieOptions = (): CookieOptions => ({
-  httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: "lax",
-});
+const baseCookieOptions = (): CookieOptions => {
+  const isProduction = env.NODE_ENV === "production";
+
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+  };
+};
 
 export const setAccessTokenCookie = (res: Response, token: string): void => {
   res.cookie(ACCESS_TOKEN_COOKIE, token, {

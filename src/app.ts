@@ -28,6 +28,7 @@ import {
 
 export function createApp() {
   const app = express();
+  app.set("trust proxy", 1);
 
   const authenticatedUserLimiter = createAuthenticatedUserLimiter();
   const schoolRequestLimiter = createSchoolRequestLimiter();

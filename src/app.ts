@@ -1,6 +1,7 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import env from "./shared/infrastructure/envConfig.js";
 import ErrorHandlerMiddleware from "./shared/presentation/middlewares/errorHandler.js";
 import {
   academicYearRoutes,
@@ -35,11 +36,7 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: [
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "https://assignaura-web-app.vercel.app",
-      ],
+      origin: env.CLIENT_URLS,
       credentials: true,
     }),
   );

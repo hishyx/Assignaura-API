@@ -6,7 +6,17 @@ const envSchema = z.object({
 
   NODE_ENV: z.enum(["development", "production", "test"]),
 
-  CLIENT_URL: z.string().url(),
+  CLIENT_URLS: z
+    .string()
+    .transform((value) =>
+      value
+        .trim()
+        .replace(/^\[|\]$/g, "")
+        .split(",")
+        .map((url) => url.trim().replace(/^["']|["']$/g, ""))
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.string().url()).min(1)),
 
   DATABASE_URL: z.string().url(),
 

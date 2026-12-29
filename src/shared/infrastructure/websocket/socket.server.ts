@@ -48,7 +48,7 @@ export const initializeSocket = (
 ) => {
   io = new Server(httpServer, {
     cors: {
-      origin: env.CLIENT_URL,
+      origin: env.CLIENT_URLS,
       credentials: true,
     },
   });

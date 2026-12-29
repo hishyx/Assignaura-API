@@ -50,6 +50,20 @@ export interface SocketHealthDTO {
   connectedClients: number;
 }
 
+export interface SystemMemoryDTO {
+  totalMB: number;
+  usedMB: number;
+  freeMB: number;
+  usagePercent: number;
+}
+
+export interface StorageUsageDTO {
+  totalGB: number;
+  usedGB: number;
+  freeGB: number;
+  usagePercent: number;
+}
+
 export interface InfrastructureHealthResultDTO {
   status: "healthy" | "degraded";
   services: {
@@ -59,5 +73,8 @@ export interface InfrastructureHealthResultDTO {
     cloudinary: ServiceHealthDTO;
     socket: SocketHealthDTO;
   };
-  server: ServerStatsDTO;
+  server: ServerStatsDTO & {
+    systemMemory: SystemMemoryDTO;
+    storage: StorageUsageDTO | null;
+  };
 }

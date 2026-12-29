@@ -30,3 +30,6 @@ Thumbs.db
 # Editor Directories (optional but recommended)
 .vscode/
 .idea/
+
+#seed files
+seed-scripts/
